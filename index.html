@@ -43,7 +43,7 @@ header{height:var(--h);display:flex;align-items:center;background:#151618;border
 .seg button[aria-pressed=true],.seg button:hover{color:var(--fg)}
 .seg button[aria-pressed=true]:after{background:#eae9e4}
 main{height:calc(100dvh - var(--h));display:grid;grid-template-columns:minmax(0,1fr) var(--rail);min-height:0}
-.viewport{position:relative;overflow:hidden;isolation:isolate;background:#0b0c0e;outline:0;touch-action:none;user-select:none;cursor:grab;-webkit-user-select:none;overscroll-behavior:contain}
+.viewport{position:relative;overflow:hidden;overflow:clip;overflow-anchor:none;isolation:isolate;background:#0b0c0e;outline:0;touch-action:none;user-select:none;cursor:grab;-webkit-user-select:none;overscroll-behavior:contain}
 .viewport.drag{cursor:grabbing}.viewport.over:not(.drag){cursor:pointer}
 #paper{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;will-change:transform;width:4096px;height:4096px;background:#07070a}
 #paper img{position:absolute;left:0;top:0;display:block;user-select:none;pointer-events:none}
@@ -209,7 +209,20 @@ aside{border-left:1px solid var(--line);background:var(--panel);min-width:0;min-
 .marker.sentry::after{content:"";position:absolute;inset:min(0px,calc(50% - 17px));border-radius:50%}
 .marker.sentry:hover,.marker.sentry:focus-visible{border-color:#fff2c7;box-shadow:0 0 0 1px #050611,inset 0 0 0 1px #050611,0 0 10px var(--t)}
 .marker.sentry[aria-pressed=true]{cursor:zoom-out;box-shadow:none;border-color:transparent;background:transparent;outline-offset:-10px}
-.marker.sentry[aria-pressed=true] i{background:#131811dd;bottom:calc(50% + .45 * var(--aim,42px) + 5px);top:auto;left:50%;right:auto;transform:translateX(-50%);color:#ddffcc}
+.marker.sentry i.left,.marker.sentry i.right{top:50%;transform:translateY(-50%)}
+.marker.sentry i:is(.nw,.ne,.sw,.se){transform:none}
+.marker.sentry i:is(.nw,.sw){left:auto;right:calc(82.5% + 3px)}
+.marker.sentry i:is(.ne,.se){left:calc(82.5% + 3px)}
+.marker.sentry i:is(.nw,.ne){bottom:calc(82.5% + 3px)}
+.marker.sentry i:is(.sw,.se){bottom:auto;top:calc(82.5% + 3px)}
+.marker.sentry[aria-pressed=true]{--gap:calc(50% + .45 * var(--aim,42px) + 5px)}
+.marker.sentry[aria-pressed=true] i{background:#131811dd;color:#ddffcc}
+.marker.sentry[aria-pressed=true] i:not(.left):not(.right):not(.below){bottom:var(--gap)}
+.marker.sentry[aria-pressed=true] i.below{top:var(--gap)}
+.marker.sentry[aria-pressed=true] i.left{right:var(--gap)}
+.marker.sentry[aria-pressed=true] i.right{left:var(--gap)}
+#minimap.upper{bottom:auto;top:16px}
+@media(max-width:656px),(max-height:490px){#minimap.upper{top:56px}}
 .marker.sentry[aria-pressed=true]::before{content:"";position:absolute;left:50%;top:50%;width:var(--aim,42px);aspect-ratio:27/19;background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABsAAAATCAMAAABWWYYKAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAMAUExURQAAACcnOy8vRzc7Uy8zSysrQycnO1NXd0tPb0dLZ09Tc1dfg2Nrk2t3ozoAOhkAGSwkGEgkFFwsFHAwFGg8JHxAGHhMLKgICIxUMIRgRKBUHMRMGLxoJLRwPNBkINyUNOCUVOzEVDREKEBsPEhsUEyAUFCMXFygeAAAGAAQNAAIUCQ0SDBAVBQ0fDRMbEBYdEhojABwnFiApEBo1BisuCQk/GSUvHCozIzA2JTc9Kzc6Kz8/Mz4+Pz8APTkkPz8wAwMDBgUEBwcICgoMDgwJDg8RExAMExMTFxQQFhYWGhoaHiEbGiUbHSkfJiUjJC4lJjEqLCwsKzMsMTAvMzg0PDw8BwQCCgYDDQQCDQgDDgQIDQoIEQ0CEgwGGAAAFQoIFBAFFxUFIQEBGhMNHw4MHBkIHxQUKQ0HJRsAJhcQIyANJh0VLhURLCQGLB0XPQEBMh4VPxoVOCkhPyUaPzMLBD8GAwAIBwcLCQkTCgsaCwwhCAYuDQ8rGholGSQ/Hys/ADk/JyQQKiUVLykXMy4YOjYgOzEsPz8OPz8fPz8pAgICBAQEBgYGCgoKDQ0NEw8OEREREhIWFhYaHRoOHhkXGBgfIR0dISEnKyMfKyYlJCQuLi46PiMFBBUPCCQcCy0lAQgZEgcUAg0mGgweIhAnAxIzLy4NNzcPBAAACQAADQAAEgAAGAYBIwoCMgYGOAsLOggIOhQFPwgIOh4JPisPAAUAAAoAABEAABkAAiACCSYJDycPFiwWGi4aIDEgJTUlAwUJCQ8ZDBQhDhclEh0tFSExGCU1Hi07BQQCBgUDCQsDBAQGBQUICwsQERMaAQEBBwYECAcFCQgHDAoHEA4LFRIOGhcTJB8ZCggFDAoFDQsGDgsHDwwHEQ4JFREMAwQBBQYBBgcCBwgCCAkDCw0EDQ8EEBIECAgMCgoPDA0SBQUFCAYHCggGCQcJCgkJDAsLDwsNDw4PEg8MEQ0QFA8SFxQNCMj/yMj/0c7K0s/L1NDM0NLZ0tTb1Nbe1tjh/////i/CkAAAAABdFJOUwBA5thmAAAAkUlEQVQoU32R0Q3EIAxDs7Q/ukJ28Br+8HSn5DigtDojhMjDQJKITaL27SbR8BtV0jZsM++4AYM9Cy8PYW4nafy2WZa7aH+t9nWgiMuuRXiiiAtq+wxwvlO3MQxMCGCiCv/zBbGyWco+9pLCSkJPSHsUTl2wDo1lolFOs/vAo6CRKVYXatjK43fZnMoTDB19/wA9TXM0rMYZzwAAAABJRU5ErkJggg==") center/100% 100% no-repeat;image-rendering:pixelated;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px #000)}
 </style></head>
 <body><svg class="library" width="0" height="0" aria-hidden="true">
@@ -319,7 +332,8 @@ function camera(r){
   const [a,b]=p.p;let x1=Math.min(u,a-82),y1=Math.min(v,b-82);
   w=Math.max(u+w,a+82)-x1;h=Math.max(v+h,b+82)-y1;u=x1;v=y1
  }
- const top=(mobile?52:38),bot=mobile?48:41;
+ const highFlag=focus?.rally&&focus.rally[1]-v<132;
+ const top=highFlag?76:mobile?52:38,bot=mobile?48:41;
  let scale=Math.min((W-(mobile?16:46))/w,(H-top-bot)/h,2.15);
  scale=Math.max(min*1.15,scale);
  let cx=u+w/2,cy=v+h/2+(bot-top)*.5/scale;
@@ -426,16 +440,56 @@ function fit(){
  else if(snap==='home')changeZoom(2048,2048,min,false,'home');
  else changeZoom(x,y,cl(old*min,min,topZ));
 }
-function markerDirection(p,side,u,v,r,placed){
+// Coordinates of structures and their sprite margins in the current main.
+function baseRects(){
+ if(!site()?.k.endsWith('b')||model.r!=='T')return [];
+ const boxes=[];
+ const put=(wx,wy,w,h)=>boxes.push([...pxy(wx,wy),w*z/2,h*z/2]);
+ for(const [kind,i,j] of phase().b){
+  const big=['G','N','S'].includes(kind);
+  const w=big?128:['P','C'].includes(kind)?64:96,h=big?96:64;
+  put(i*32+w/2,j*32+h/2-(kind==='P'?4:0),w,h+(kind==='P'?10:0))
+ }
+ if(site().gas)put(...site().gas,128,76);
+ return boxes
+}
+function insetCorner(boxes){
+ // Move the inset above the base when the exit flag or a hold point is in its corner.
+ const width=window.innerWidth;
+ const edge=mobile?cl(width*.17,68,98)+10:width<=900?83:cl(width*.085,86,148)+16;
+ const top=mobile?56:16;
+ const blocked=([a,b,w,h],y)=>a+w>=W-edge-4&&a-w<=W&&b+h>=y-4&&b-h<=y+edge+4;
+ const parts=boxes.concat(dots.filter(([,p])=>p.t==='R'||p.guard).map(([,p])=>{
+  const m=p.guard?cl(z*21.5,5,70)+44:32;
+  return [...pxy(p.x,p.y),m,m]
+ }));
+ if(!parts.some(v=>blocked(v,H-edge)))return 'bottom';
+ if(H>top+edge+18&&!parts.some(v=>blocked(v,top)))return 'top';
+ return 'none'
+}
+function markerDirection(p,side,u,v,r,placed,structures){
  // Keep labels away from the other spell, hold positions and map controls.
- const hw=mobile?20:24,hh=mobile?10:12;
+ const hw=p.guard?24:mobile?20:24,hh=mobile?10:12;
+ if(p.guard){
+  if(p.guard===model.guard)r=.45*cl(z*19,28,56)+1;
+  const direction={A12b:['right',''],A4b:['left','left'],A8b:['below','left'],M1b:['left','below'],M5b:['left',''],M7b:['below',''],M11b:['right','below']};
+  side=direction[model.key]?.[p.guard-1]??side
+ }
  const candidates=[...new Set([side,'below','','right','left'])];
+ if(p.guard&&p.guard!==model.guard)candidates.push('nw','ne','sw','se');
  let minScore=Infinity,best=side,store;
  for(let [j,dir] of candidates.entries()){
-  const cx=u+(dir==='right'?1:dir==='left'?-1:0)*(r+4+hw);
-  const cy=v+(dir==='below'?1:dir===''?-1:0)*(r+4+hh);
-  let s=j+(cx<hw+2||cx>W-hw-2||cy<hh+2||cy>H-hh-2?450:0);
+  const diagonal=dir.length===2;
+  const cx=u+(diagonal?(dir[1]==='w'?-1:1)*(.65*r+3+hw):(dir==='right'?1:dir==='left'?-1:0)*(r+4+hw));
+  const cy=v+(diagonal?(dir[0]==='n'?-1:1)*(.65*r+3+hh):(dir==='below'?1:dir===''?-1:0)*(r+4+hh));
+  let s=j+(diagonal?6:0)+(cx<hw+2||cx>W-hw-2||cy<hh+2||cy>H-hh-2?450:0);
   if(cy>H-58&&cx<154||cy<(model.ranges&&mobile?86:56)&&cx<(model.ranges?390:234)||cy>H-(mobile?95:153)&&cx>W-(mobile?104:174))s+=140;
+  if(p.guard){
+   for(const [a,b,w,h] of structures){
+    const overlapX=hw+w+3-Math.abs(cx-a),overlapY=hh+h+3-Math.abs(cy-b);
+    if(overlapX>0&&overlapY>0)s+=14+.16*Math.min(2*hw,overlapX)*Math.min(2*hh,overlapY)
+   }
+  }
   for(const [,pt] of dots){
     if(pt===p)continue;
     let [a,b]=pxy(pt.x,pt.y),dis=Math.hypot(Math.max(0,Math.abs(a-cx)-hw),Math.max(0,Math.abs(b-cy)-hh));
@@ -457,6 +511,7 @@ function draw(){
  const explicit=snap==='focus'||snap==='cast'||snap==='hold';
  const detail=!!site()&&(explicit?z>=Math.min(.47,camera(site())[2]*.88):z>=.48&&z/min>=2.16);
  const overview=snap==='home'||z/min<1.72;
+ const structures=detail&&model.marks?baseRects():[];
  const inset=phase()?.focusPhoto;
  natural.style.visibility=overview||snap==='eye'?'hidden':'';
  // Each Ascension main borders a separate middle expansion. Keep both visible while crossing the cliff.
@@ -523,7 +578,7 @@ function draw(){
     if(p.t===67&&model.key==='A6x')side=p.pair===1?'below':'right';
 
 
-    txt.className=markerDirection(p,side,u,v,s/2,placed)
+    txt.className=markerDirection(p,side,u,v,s/2,placed,structures)
    }
   }
  }
@@ -540,7 +595,9 @@ function draw(){
  }
  $('scale').textContent=(z/min).toFixed(1)+'×';
  $('minus').disabled=z<=min*1.005;$('plus').disabled=z>=topZ-.01;
- mini.hidden=!!model.guard||!!model.caster||!near||!model.marks||W<330||H<305;
+ const corner=structures.length&&snap==='focus'?insetCorner(structures):'bottom';
+ mini.classList.toggle('upper',corner==='top');
+ mini.hidden=!!model.guard||!!model.caster||!near||!model.marks||W<330||H<305||corner==='none';
  if(!mini.hidden){
   const a=cl((x-W/2/z)/40.96,0,100),b=cl((y-H/2/z)/40.96,0,100),c=cl((x+W/2/z)/40.96,0,100),d=cl((y+H/2/z)/40.96,0,100);
   $('minibox').style.cssText='left:'+a+'%;top:'+b+'%;width:'+(c-a)+'%;height:'+(d-b)+'%'
