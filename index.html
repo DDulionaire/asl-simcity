@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#161718">
+<title>ASL S23 심시티 지도 · 어센션 &amp; 마리골드</title>
+<meta name="description" content="어센션 1.1 · 마리골드 0.90 프로토스 심시티. 저그전 973과 테란전 벌쳐 방어, 하이 템플러와 옵저버 위치를 확대해서 보세요.">
+<meta property="og:title" content="ASL S23 프로토스 심시티 지도">
+<meta property="og:description" content="어센션 · 마리골드 | 저그전 973 · 테란전 벌처 방어">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131b24'/%3E%3Cpath fill='%23ffda84' d='M16 2 22 16 16 30 10 16Z'/%3E%3C/svg%3E">
+<style>:root{
+ color-scheme:dark;--fg:#f3f3f1;--muted:#9a9c9e;--line:#303133;--panel:#191a1c;--base:#0b0c0e;--gold:#f3d38d;--h:60px;--rail:clamp(245px,20vw,286px);
+ --ht:#d9b5ff;--ht2:#87e2ff;--eye:#8fe6ce
+}
+*{box-sizing:border-box}
+body{background:var(--base);color:var(--fg);font-family:Pretendard,"Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.03em;margin:0;font-size:15px;height:100dvh;overflow:hidden;word-break:keep-all;-webkit-font-smoothing:antialiased}
+button,select{border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:550;white-space:nowrap;transition:color .13s,background-color .13s}
+button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{cursor:default}
+svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.library{position:absolute;pointer-events:none;width:0;height:0}
+h1,h2,h3,p{margin:0}b,strong,h1,h2,h3{font-weight:680}small{font-size:12px}
+[hidden]{display:none!important}
+header{height:var(--h);display:flex;align-items:center;background:#151618;border-bottom:1px solid var(--line);position:relative;z-index:10}
+.brand,.maps,.tools,.seg{display:flex;align-items:center;height:100%}
+.brand{padding:0 38px 0 21px;gap:10px;white-space:nowrap}
+.sigil{width:26px;height:32px;stroke:none}
+.brand h1{font-size:18px;letter-spacing:-.055em;line-height:1.2;color:#f8f7f5;font-weight:750}
+.brand small{font:700 11px/1 Arial,sans-serif;letter-spacing:.02em;color:#b4a582;align-self:center;padding-top:4px}
+.maps{gap:28px}.maps button{height:100%;font-size:15px;font-weight:570;color:#a8a9ab;position:relative;gap:6px}
+.maps small{font:500 12px Arial,sans-serif;letter-spacing:0;color:#808388;padding-top:3px}
+.maps button:is(:hover,[aria-pressed=true]){color:var(--fg)}
+.maps button[aria-pressed=true] small{color:#bcbcbc}
+.maps button[aria-pressed=true]:after,.seg button[aria-pressed=true]:after{position:absolute;content:'';height:2px;left:0;right:0;bottom:-1px;background:var(--gold)}
+.tools{margin-left:auto;padding:0 14px;gap:5px}
+.tools button{height:34px;color:#c1c2c4;font-size:13px;font-weight:510;padding:0 10px;border-radius:5px}
+.tools button:hover{color:white;background:#ffffff0d}
+.tools svg{width:17px;height:17px}
+#locWrap{display:none}
+.seg{width:var(--rail);padding:0 20px;gap:18px;border-left:1px solid var(--line);background:var(--panel)}
+.seg button{position:relative;height:100%;flex:1;font-size:15px;font-weight:620;color:var(--muted)}
+.seg button[aria-pressed=true],.seg button:hover{color:var(--fg)}
+.seg button[aria-pressed=true]:after{background:#eae9e4}
+main{height:calc(100dvh - var(--h));display:grid;grid-template-columns:minmax(0,1fr) var(--rail);min-height:0}
+.viewport{position:relative;overflow:hidden;isolation:isolate;background:#0b0c0e;outline:0;touch-action:none;user-select:none;cursor:grab;-webkit-user-select:none;overscroll-behavior:contain}
+.viewport.drag{cursor:grabbing}.viewport.over:not(.drag){cursor:pointer}
+#paper{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;will-change:transform;width:4096px;height:4096px;background:#07070a}
+#paper img{position:absolute;left:0;top:0;display:block;user-select:none;pointer-events:none}
+#paper.native img{image-rendering:pixelated}
+#world{width:4096px;height:4096px}
+#sight{position:absolute;inset:0;width:100%;height:100%;stroke:none;pointer-events:none;overflow:hidden}
+#sight.fine circle{stroke-width:1.2px;stroke-dasharray:3.5 3}
+#sight.fine .upgrade{stroke-dasharray:5 4}
+#pins,#us,#obsPins{position:absolute;inset:0;pointer-events:none}
+#pins>*{pointer-events:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);line-height:1.2;padding:4px 7px;border-radius:3px;font-size:13px;letter-spacing:-.03em;background:#08090bc9;color:#fff;text-shadow:0 1px 2px #000}
+.pin:hover,.pin:focus-visible{background:#131315;color:var(--gold);z-index:5}
+.pin .abbr{display:none}.pin.tiny{font-size:12px;padding:4px}.pin.tiny .abbr{display:inline}.pin.tiny .wide{display:none}
+#hoverSite{position:absolute;pointer-events:none;--bar:linear-gradient(#f7df9e,#f7df9e);background:var(--bar) left top,var(--bar) left bottom,var(--bar) right top,var(--bar) right bottom,var(--bar) left top,var(--bar) left bottom,var(--bar) right top,var(--bar) right bottom;background-size:9px 2px,9px 2px,9px 2px,9px 2px,2px 9px,2px 9px,2px 9px,2px 9px;background-repeat:no-repeat;filter:drop-shadow(0 1px 2px #000)}
+.glass,.plusbar,#minimap{border:1px solid #ffffff29;box-shadow:0 2px 9px #0004;background:#161719ee;color:#e9e9e8;border-radius:6px}
+.dock,.plusbar,#minimap{position:absolute;z-index:5;cursor:auto}
+.dock{top:16px;left:16px;display:flex}.glass{height:34px;padding:0 11px;font-size:13px;font-weight:510;color:#aaa}
+.glass svg{width:15px;height:15px}.glass[aria-pressed=true]{color:#f3f3f3}.glass[aria-pressed=true] svg{color:var(--gold)}.glass[aria-pressed=false]{text-decoration:line-through}
+.plusbar{display:flex;align-items:center;bottom:16px;left:16px;overflow:hidden}.plusbar button{height:35px;width:36px}.plusbar #scale{font:600 12px/1.2 Arial,sans-serif;letter-spacing:0;width:51px;color:#dededc}
+.glass:hover,.plusbar button:hover:not(:disabled){background:#2d2e30}.plusbar button:disabled{opacity:.32}
+#minimap{right:16px;bottom:16px;width:clamp(86px,8.5vw,148px);aspect-ratio:1;overflow:hidden;cursor:crosshair;isolation:isolate;border:2px solid #9b9b9999;touch-action:none;border-radius:3px}
+#mini{width:100%;display:block;pointer-events:none}#minibox{position:absolute;border:1px solid white;background:#fff1;box-shadow:0 0 0 240px #0005;pointer-events:none}
+#wait{z-index:8;position:absolute;inset:0;background:#0c0d10df;display:grid;place-items:center;color:#bac0c5;font-size:14px;pointer-events:none}
+#toast{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);padding:9px 17px;font-size:14px;line-height:1.4;box-shadow:0 3px 16px #0006;background:#f3f3f1;color:#131416;font-weight:620;border-radius:6px;z-index:11}
+.observer{pointer-events:auto;position:absolute;color:var(--eye);border-radius:50%;background:none;transform:translate(-50%,-50%)}
+.observer.near{border:1px solid #80e8d3b0;box-shadow:0 0 0 1px #06101388}
+.observer:hover,.observer:focus-visible{border:1.5px solid var(--eye)}
+.observer:not(.caption) span{display:none}
+.observer span,.marker i{position:absolute;white-space:nowrap;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);padding:2px 5px;border-radius:3px;background:#07080ace;text-shadow:0 1px 2px #000;line-height:1.35;font-style:normal;font-weight:630;font-size:12px;letter-spacing:-.04em;pointer-events:none}
+.observer span{color:#c8f9ed;font-weight:570}
+.observer.low span,.marker i.below{top:calc(100% + 4px);bottom:auto}
+.marker{--t:var(--gold);position:absolute;transform:translate(-50%,-50%);border:1.6px solid var(--t);border-radius:50%;box-shadow:0 0 0 1px #0a0c1190,inset 0 0 0 1px #070b1380;display:flex;justify-content:center;align-items:center;color:var(--t)}
+.marker i.right{bottom:auto;left:calc(100% + 5px);transform:none}.marker i.left{bottom:auto;left:auto;right:calc(100% + 5px);transform:none}
+.marker.pair1{--t:var(--ht)}.marker.pair2{--t:var(--ht2)}
+.marker.caster{pointer-events:auto;cursor:pointer;touch-action:manipulation;padding:0;z-index:2;transition:box-shadow .18s}
+.marker.caster i{pointer-events:auto;cursor:pointer}
+.marker.caster::after{content:"";position:absolute;inset:min(0px,calc(50% - 17px));border-radius:50%}
+.marker.caster:hover,.marker.caster:focus-visible,.marker.caster[aria-pressed=true]{border-width:2px;box-shadow:0 0 0 1px #050611,inset 0 0 0 1px #050611,0 0 10px var(--t)}
+.marker.caster[aria-pressed=true] i{background:var(--t);color:#070715;text-shadow:none}
+#castRange{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#castRange[hidden]{display:none}
+#castRange path{stroke:currentColor;stroke-width:1.9px;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7 5;fill:currentColor;fill-opacity:.055;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 1px #000c)}
+#us[data-caster="1"] .storm.pair2,#us[data-caster="2"] .storm.pair1{opacity:.42}
+.marker.storm{border:0;background:transparent;box-shadow:none}
+.marker.storm .storm-cursor{position:absolute;width:clamp(11px,36%,54px);aspect-ratio:27/19;pointer-events:none;background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABsAAAATCAMAAABWWYYKAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAMAUExURQAAACcnOy8vRzc7Uy8zSysrQycnO1NXd0tPb0dLZ09Tc1dfg2Nrk2t3ozoAOhkAGSwkGEgkFFwsFHAwFGg8JHxAGHhMLKgICIxUMIRgRKBUHMRMGLxoJLRwPNBkINyUNOCUVOzEVDREKEBsPEhsUEyAUFCMXFygeAAAGAAQNAAIUCQ0SDBAVBQ0fDRMbEBYdEhojABwnFiApEBo1BisuCQk/GSUvHCozIzA2JTc9Kzc6Kz8/Mz4+Pz8APTkkPz8wAwMDBgUEBwcICgoMDgwJDg8RExAMExMTFxQQFhYWGhoaHiEbGiUbHSkfJiUjJC4lJjEqLCwsKzMsMTAvMzg0PDw8BwQCCgYDDQQCDQgDDgQIDQoIEQ0CEgwGGAAAFQoIFBAFFxUFIQEBGhMNHw4MHBkIHxQUKQ0HJRsAJhcQIyANJh0VLhURLCQGLB0XPQEBMh4VPxoVOCkhPyUaPzMLBD8GAwAIBwcLCQkTCgsaCwwhCAYuDQ8rGholGSQ/Hys/ADk/JyQQKiUVLykXMy4YOjYgOzEsPz8OPz8fPz8pAgICBAQEBgYGCgoKDQ0NEw8OEREREhIWFhYaHRoOHhkXGBgfIR0dISEnKyMfKyYlJCQuLi46PiMFBBUPCCQcCy0lAQgZEgcUAg0mGgweIhAnAxIzLy4NNzcPBAAACQAADQAAEgAAGAYBIwoCMgYGOAsLOggIOhQFPwgIOh4JPisPAAUAAAoAABEAABkAAiACCSYJDycPFiwWGi4aIDEgJTUlAwUJCQ8ZDBQhDhclEh0tFSExGCU1Hi07BQQCBgUDCQsDBAQGBQUICwsQERMaAQEBBwYECAcFCQgHDAoHEA4LFRIOGhcTJB8ZCggFDAoFDQsGDgsHDwwHEQ4JFREMAwQBBQYBBgcCBwgCCAkDCw0EDQ8EEBIECAgMCgoPDA0SBQUFCAYHCggGCQcJCgkJDAsLDwsNDw4PEg8MEQ0QFA8SFxQNCMj/yMj/0c7K0s/L1NDM0NLZ0tTb1Nbe1tjh/////i/CkAAAAABdFJOUwBA5thmAAAAkUlEQVQoU32R0Q3EIAxDs7Q/ukJ28Br+8HSn5DigtDojhMjDQJKITaL27SbR8BtV0jZsM++4AYM9Cy8PYW4nafy2WZa7aH+t9nWgiMuuRXiiiAtq+wxwvlO3MQxMCGCiCv/zBbGyWco+9pLCSkJPSHsUTl2wDo1lolFOs/vAo6CRKVYXatjK43fZnMoTDB19/wA9TXM0rMYZzwAAAABJRU5ErkJggg==") center/100% 100% no-repeat;image-rendering:pixelated;filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 1px #000c)}
+
+
+#us.compact .marker.hold i{display:none}
+#us.compact .marker.hold{border-width:1px}
+#us.compact .marker i{padding:2px 4px;font-size:11px}
+#us.small-view .marker{border-width:1px}
+#us.small-view .marker.hold{display:none}
+#us.small-view .marker.caster i{font-size:10px;padding:1px 3px}
+#us.small-view .marker.caster::after{inset:-6px}
+aside{border-left:1px solid var(--line);background:var(--panel);min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#49494b transparent}
+#info{padding:23px 20px 18px;border-bottom:1px solid var(--line)}
+#info:empty{display:none}
+#info h2{font-size:21px;line-height:1.35;letter-spacing:-.055em}
+#info h2 .cat{font-weight:710;font-size:inherit}
+#info h2 button:hover{color:var(--gold)}
+.phases{margin-top:15px;display:grid;gap:3px;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));border-radius:6px;background:#101113;padding:3px}
+.phases button{border-radius:4px;min-height:32px;color:#b5b5b5;font-size:14px;font-weight:550}
+.phases button:hover{color:#fff}
+.phases button[aria-pressed=true]{background:#363638;color:#fff;font-weight:630}
+.counts{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:13px;color:#999b9f;font-size:13px;font-weight:500}
+.counts b{color:#e5e5e5;margin-left:2px;font-weight:620;font-variant-numeric:tabular-nums}
+#places{padding:2px 20px 18px}
+#places section{padding:19px 0 16px}
+#places section+section{border-top:1px solid #ffffff12}
+#places h3{font-size:13px;font-weight:540;color:#a0a1a3;line-height:1.35;margin-bottom:9px}
+.chips{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:5px;margin:0 -3px}
+.chips button{height:35px;border-radius:4px;color:#e7e7e5;font-size:15px;letter-spacing:-.04em;font-weight:580}
+.chips button:hover{background:#ffffff0f;color:white}
+.chips button[aria-current=true]{color:#17130b;background:#efd293;font-weight:680}
+@media(min-width:657px) and (max-height:800px){
+ #info{padding:16px 18px 14px}.phases{margin-top:11px}.counts{margin-top:9px}
+ #places{padding:1px 18px 10px}#places section{padding:14px 0 11px}#places h3{margin-bottom:6px}
+}
+@media(min-width:657px) and (max-height:643px){
+ :root{--h:51px}#info{padding:9px 15px}.counts{display:none}.phases{margin-top:6px}#info h2{font-size:18px}
+ #places section{padding:8px 0 6px}#places h3{margin-bottom:3px}.chips button{height:31px}
+}
+@media(max-width:1090px){.brand{padding:0 25px 0 15px}.brand small{display:none}.maps{gap:19px}.tools{padding:0 9px;gap:1px}.tools button{padding:0 8px}.tools #share span{display:none}}
+@media(max-width:932px){.maps small,#home span{display:none}.brand{padding-right:23px}}
+@media(min-width:657px) and (max-width:900px) and (min-height:491px){
+ :root{--rail:clamp(188px,25vw,224px);--h:54px}
+ .seg{padding:0 12px;gap:10px}.seg button{font-size:14px}
+ .brand{padding:0 21px 0 13px;gap:7px}.brand h1{font-size:16px}.sigil{width:22px;height:26px}
+ .maps{gap:15px}.maps button{font-size:14px}.tools{padding:0 8px}
+ #places{padding-left:13px;padding-right:13px}.chips button{font-size:14px}
+ #info{padding-left:13px;padding-right:13px}#info h2{font-size:18px}
+ .phases button{font-size:13px}.phases[style*="3"] button{font-size:12px}
+ .plusbar{left:9px;bottom:9px}.dock{top:9px;left:9px}#minimap{right:9px;bottom:9px;width:74px}
+ .glass{height:32px;font-size:12px}.counts{font-size:12px}
+}
+@media(max-width:656px),(max-height:490px){
+ :root{--h:93px}
+ header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:46px 46px;padding:0 13px;gap:0 10px}
+ .brand{grid-area:1/1;gap:7px;padding:0}.sigil{width:19px;height:26px}.brand h1{font-size:16px}.brand small,.maps small{display:none}
+ .maps{grid-area:2/1/3/3;gap:18px}.maps button{font-size:14px}
+ .tools{display:contents}
+ #locWrap{grid-area:2/3;display:flex;position:relative;align-items:center;justify-self:end}
+ #loc{font-size:14px;font-weight:590;text-align:right;appearance:none;background:transparent;height:38px;padding:0 19px 0 6px;min-width:92px}
+ #locWrap svg{position:absolute;right:0;width:15px;pointer-events:none}
+ #loc optgroup,#loc option{color:white;background:var(--panel)}
+ .seg{grid-area:1/2;gap:8px;padding:0;width:auto;border:0;background:transparent}
+ .seg button{height:35px;min-width:49px;font-size:14px;font-weight:560;color:#909194}
+ .seg button[aria-pressed=true]{color:var(--gold)}.seg button[aria-pressed=true]:after{display:none}
+ #share{grid-area:1/3;justify-self:end;width:34px;padding:0;margin-right:-5px}
+ .tools #share span,#home span{display:none}
+ #home{position:fixed;top:calc(var(--h) + 10px);right:10px;width:35px;height:35px;padding:0;background:#161719ee;border:1px solid #ffffff29;color:white}
+ main{display:flex;flex-direction:column}
+ .viewport{flex:1 1 auto}
+ aside{flex:none;border:0;max-height:28dvh;position:relative}
+ #places{display:none}
+ #info{border-top:1px solid var(--line);padding:7px 11px calc(8px + env(safe-area-inset-bottom))}
+ #info h2{display:none}.phases{margin:0;flex:1;display:flex}.phases button{flex:1;min-height:34px;font-size:14px}
+ .counts{display:none}#info:not(:has(.phases)){display:none}
+ .dock{top:10px;left:10px}.glass{height:35px;padding:0 9px}.plusbar{bottom:10px;left:10px}.plusbar button{height:35px;width:35px}.plusbar #scale{width:47px}
+ #minimap{right:10px;bottom:10px;width:clamp(68px,17vw,98px)}
+ #toast{bottom:56px}
+}
+@media(max-width:360px){.brand h1{font-size:15px}.brand{gap:5px}.brand svg{width:16px}.seg{gap:3px}.seg button{min-width:45px;font-size:13px}header{padding:0 9px;column-gap:5px}}
+@media(max-height:490px) and (orientation:landscape){
+ :root{--h:46px}header{display:flex;padding:0 9px;gap:12px}.brand{display:none}
+ .maps{margin-right:auto}.tools{display:flex;padding:0;gap:5px}.seg{gap:6px}.maps button,.seg button{font-size:13px}
+ #share{margin:0}#home{position:static;border:none;background:none}
+ #info{padding:2px 10px}#info .phases{max-width:320px;margin:auto;padding:2px}#info .phases button{min-height:27px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.dock{gap:6px;align-items:center}
+#ranges{color:#dbdddf;text-decoration:none}
+#ranges svg{color:#c4c8cc;stroke-width:1.45}
+#ranges[aria-pressed=true]{color:#adead8;border-color:#9bd4c4a0;background:#132820ed}
+#ranges[aria-pressed=true] svg{color:#9cf0d6}
+#keyline{display:flex;height:34px;align-items:center;gap:14px;padding:0 11px;color:#ebebeb;white-space:nowrap;font-size:12px;letter-spacing:-.015em;background:#111315e8;border-radius:5px}
+#keyline span{display:flex;align-items:center;gap:6px}
+#keyline span:before{content:'';width:16px;height:0;border-top:2px dashed #91f3d2}
+#keyline span+span:before{border-top:2px dashed #ffda82}
+#sight circle{stroke-width:1.65px;stroke-dasharray:5 4;stroke-linecap:round;fill:none}
+#sight .basic{stroke:#93ffe0;fill:#54dbb4;fill-opacity:.055}
+#sight .upgrade{stroke:#ffda82;stroke-dasharray:7 5;fill:#ffdb88;fill-opacity:.025}
+.observer:not(.near){border:1.5px solid #8de6d2;background:#054b383d;box-shadow:0 0 0 1px #020506da}
+.observer:before{content:"";position:absolute;inset:-7px}
+@media(max-width:900px){#keyline{position:absolute;top:calc(100% + 5px);left:0;height:28px}.dock{gap:5px}}
+@media(max-width:656px){#sight circle{stroke-width:1.3px;stroke-dasharray:4 3}#sight .upgrade{stroke-dasharray:5 4}.observer span{font-size:11px}.dock{top:9px;left:9px}}
+</style></head>
+<body><svg class="library" width="0" height="0" aria-hidden="true">
+<defs>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/><path d="M8 8h8v8H8z"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="m9.5 14.5 5-5m-6.8.7-3.1 3.1a4.35 4.35 0 0 0 6.1 6.1l3.1-3.1M10.2 7.7l3.1-3.1a4.35 4.35 0 0 1 6.1 6.1l-3.1 3.1"/></symbol>
+</defs></svg>
+<header>
+ <div class="brand"><svg viewBox="0 0 26 32" class="sigil" aria-hidden="true">
+  <path fill="#c09c56" d="M2 16h3v-5h3v9h2v6H6v-3H3v-3H2zm22 0h-3v-5h-3v9h-2v6h4v-3h3v-3h1z"/>
+  <path fill="#ffdc82" d="M3 14h2v-3h2v7H5v3H3zm20 0h-2v-3h-2v7h2v3h2z"/>
+  <path fill="#689be2" d="M13 0 19 19 13 32 7 19Z"/><path fill="#d2f2ff" d="M13 0 13 21 7 19Z"/><path fill="#abdaff" d="M13 0 16 19 13 21Z"/><path fill="#4964b3" d="M13 21 19 19 13 32Z"/>
+ </svg><h1>토스 심시티</h1><small>ASL 23</small></div>
+ <nav class="maps" aria-label="맵 선택"><button data-map="A" aria-pressed="true">어센션 <small>1.1</small></button><button data-map="M" aria-pressed="false">마리골드 <small>0.90</small></button></nav>
+ <div class="tools">
+  <label class="select" id="locWrap"><select id="loc" aria-label="위치 바로가기"></select><svg><use href="#i-down"/></svg></label>
+  <button id="home" title="전체 지도 (Esc)" aria-label="전체 지도"><svg><use href="#i-fit"/></svg><span>전체 지도</span></button>
+  <button id="share" title="현재 화면 링크 복사" aria-label="현재 화면 링크 복사"><svg><use href="#i-link"/></svg><span>링크 복사</span></button>
+ </div>
+ <div class="seg" aria-label="상대 종족"><button data-race="Z" id="zerg" aria-pressed="true">저그전</button><button data-race="T" id="terran" aria-pressed="false">테란전</button></div>
+</header>
+<main>
+<div class="viewport" id="stage" role="region" aria-label="심시티 지도" tabindex="0">
+ <div id="paper"><img id="preview" width="4096" height="4096" alt="" draggable="false" hidden fetchpriority="high"><img id="world" width="4096" height="4096" alt="" draggable="false" fetchpriority="high">
+  <img id="frame" alt="" draggable="false" hidden>
+  <img id="cast" alt="" draggable="false" hidden><div id="eyes"></div>
+ </div>
+ <svg id="sight" viewBox="0 0 4096 4096" preserveAspectRatio="none" aria-hidden="true"></svg>
+ <svg id="castRange" aria-hidden="true" preserveAspectRatio="none" hidden><path/></svg>
+ <div id="hoverSite" hidden aria-hidden="true"></div><div id="pins"></div><div id="us"></div><div id="obsPins"></div>
+ <div id="wait" role="status">지도를 불러오는 중…</div>
+ <div class="dock" id="dock">
+  <button class="glass" id="marks" aria-label="위치 표시" title="위치 표시 (H)" aria-pressed="true"><svg><use href="#i-pin"/></svg><span>위치 표시</span></button>
+  <button class="glass" id="ranges" aria-label="옵저버 시야" aria-pressed="false" title="옵저버 시야 (O)"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.4" stroke-dasharray="3.65 2.15"/><circle cx="9" cy="9" r="4.1"/></svg><span>옵저버 시야</span></button>
+  <div id="keyline" hidden><span>기본 9</span><span>시야업 11</span></div>
+ </div>
+ <div class="plusbar">
+  <button id="minus" title="축소 (−)" aria-label="축소"><svg><use href="#i-minus"/></svg></button>
+  <button id="scale" title="원본 크기 (1)" aria-label="원본 크기">1×</button>
+  <button id="plus" title="확대 (+)" aria-label="확대"><svg><use href="#i-plus"/></svg></button>
+ </div>
+ <div id="minimap" hidden><img id="mini" alt="" draggable="false"><div id="minibox"></div></div>
+ <div id="toast" role="status" hidden></div>
+</div>
+<aside aria-label="위치와 배치"><div id="info"></div><nav id="places" aria-label="위치 선택"></nav></aside>
+</main>
+<script id="DATA" type="application/json">{"AZ":[{"k":"A12","n":[1376,240],"gas":[1280,64],"cam":[1024,0,640,736],"which":1,"stages":[{"label":"초반","b":[["N",41,6],["P",38,9],["F",36,13],["G",39,13],["C",36,11],["C",38,11]],"u":[[64,1255,413],[65,1384,472]],"gas":false,"base":false,"path":"A12single6Z0"},{"label":"973","b":[["N",41,6],["P",38,9],["P",38,7],["F",36,13],["G",39,13],["C",36,11],["C",38,11],["C",40,11],["C",42,11],["C",36,9],["C",40,9],["C",34,9],["C",42,9]],"u":[[65,1255,411],[65,1384,472],[67,1204,350],[67,1344,350]],"aim":[1215,538],"second":[1320,612],"gas":true,"base":true,"path":"A12single6Z1","storm":["storm9A12s1f26",[1071,394,396,364]]}]},{"k":"A5","n":[3776,2480],"gas":[4000,2464],"cam":[3488,1984,576,768],"which":1,"stages":[{"label":"초반","b":[["N",116,76],["P",115,74],["F",113,70],["G",116,69],["C",113,72],["C",115,72]],"u":[[64,3606,2281],[65,3709,2305]],"gas":false,"base":false,"path":"A5single6Z0"},{"label":"973","b":[["N",116,76],["P",115,74],["P",114,76],["F",113,70],["G",116,69],["C",113,72],["C",115,72],["C",117,72],["C",119,72],["C",113,74],["C",117,74],["C",111,74],["C",119,74]],"u":[[65,3606,2277],[65,3709,2305],[67,3651,2367],[67,3780,2367]],"aim":[3677,2178],"second":[3773,2108],"gas":true,"base":true,"path":"A5single6Z1","storm":["storm9A5s1f20",[3533,1964,384,360]]}]},{"k":"A8","n":[768,3536],"gas":[736,3712],"cam":[480,3296,832,512],"which":1,"stages":[{"label":"초반","b":[["N",22,109],["P",31,112],["G",31,107],["F",31,110],["C",28,110],["C",28,112]],"u":[[64,1047,3416],[65,1059,3585]],"gas":false,"base":false,"path":"A8single6Z0"},{"label":"973","b":[["N",22,109],["P",31,112],["P",26,107],["G",31,107],["F",31,110],["C",28,110],["C",28,112],["C",28,108],["C",28,114],["C",26,109],["C",26,111],["C",26,113],["C",26,115]],"u":[[65,1047,3412],[65,1059,3585],[67,925,3582],[67,922,3449]],"aim":[1188,3542],"second":[1178,3434],"gas":true,"base":true,"path":"A8single6Z1","storm":["storm9A8s1f22",[1034,3290,300,396]]}]},{"k":"A2x","n":[3840,1520],"gas":[3904,1344],"cam":[3424,1056,672,704],"which":2,"stages":[{"label":"한쪽 봉쇄","b":[["N",118,46],["P",116,40],["F",115,38],["G",117,35]],"u":[],"gas":true,"base":false,"path":"A2xsingle6Z0"},{"label":"8포토","b":[["N",118,46],["P",116,40],["P",118,49],["F",115,38],["G",117,35],["C",114,45],["C",116,46],["C",116,44],["C",114,47],["C",114,43],["C",116,48],["C",116,42],["C",114,49]],"u":[[65,3712,1536],[67,3797,1447],[67,3777,1382]],"aim":[3596,1548],"second":[3554,1442],"gas":true,"base":false,"path":"A2xsingle6Z1","storm":["storm9A2xs1f17",[3410,1298,332,396]]},{"label":"16포토","b":[["N",118,46],["P",116,40],["P",118,49],["F",115,38],["G",117,35],["C",114,45],["C",116,46],["C",116,44],["C",114,47],["C",114,43],["C",116,48],["C",116,42],["C",114,49],["C",114,41],["C",118,41],["C",116,50],["C",120,49],["C",122,49],["C",118,51],["C",120,51],["C",122,51]],"u":[[65,3712,1536],[67,3797,1447],[67,3777,1382]],"aim":[3596,1548],"second":[3554,1442],"gas":true,"base":true,"path":"A2xsingle6Z2","storm":["storm9A2xs2f16",[3410,1298,332,396]]}]},{"k":"A6x","n":[1568,3856],"gas":[1664,4032],"cam":[1280,3456,832,640],"which":2,"stages":[{"label":"한쪽 봉쇄","b":[["N",47,119],["P",59,124],["G",60,119],["F",58,122]],"u":[],"gas":true,"base":false,"path":"A6xsingle6Z0"},{"label":"8포토","b":[["N",47,119],["P",59,124],["P",49,117],["G",60,119],["F",58,122],["C",51,115],["C",51,117],["C",49,115],["C",53,117],["C",57,120],["C",47,115],["C",47,117],["C",55,117]],"u":[[67,1649,3815],[67,1754,3867]],"aim":[1748,3571],"second":[1708,3680],"gas":true,"base":false,"path":"A6xsingle6Z1","storm":["storm9A6xs1f21",[1564,3427,328,400]]},{"label":"18포토","b":[["N",47,119],["P",59,124],["P",49,117],["G",60,119],["F",58,122],["C",51,115],["C",51,117],["C",49,115],["C",53,117],["C",57,120],["C",47,115],["C",47,117],["C",55,117],["C",45,117],["C",45,115],["C",43,117],["C",55,119],["C",53,119],["C",43,115],["C",53,121],["C",55,121],["C",43,119],["C",53,123]],"u":[[67,1649,3815],[67,1754,3867]],"aim":[1748,3571],"second":[1708,3680],"gas":true,"base":true,"path":"A6xsingle6Z2","storm":["storm9A6xs2f19",[1564,3427,328,400]]}]},{"k":"A10x","n":[544,784],"gas":[320,800],"cam":[160,512,800,704],"which":2,"stages":[{"label":"한쪽 봉쇄","b":[["N",15,23],["P",12,30],["G",7,31],["F",10,34]],"u":[],"gas":true,"base":false,"path":"A10xsingle6Z0"},{"label":"8포토","b":[["N",15,23],["P",12,30],["P",19,24],["G",7,31],["F",10,34],["C",13,28],["C",15,28],["C",17,28],["C",19,28],["C",17,26],["C",19,26],["C",15,26],["C",21,26]],"u":[[67,586,834],[67,669,800]],"aim":[605,994],"second":[842,711],"gas":true,"base":false,"path":"A10xsingle6Z1","storm":["storm9A10xs1f22",[461,567,528,572]]},{"label":"20포토","b":[["N",15,23],["P",12,30],["P",19,24],["G",7,31],["F",10,34],["C",13,28],["C",15,28],["C",17,28],["C",19,28],["C",17,26],["C",19,26],["C",15,26],["C",21,26],["C",21,24],["C",21,22],["C",21,20],["C",13,26],["C",11,28],["C",15,30],["C",23,24],["C",23,22],["C",13,32],["C",11,26],["C",19,20],["C",19,22]],"u":[[67,586,834],[67,669,800]],"aim":[605,994],"second":[842,711],"gas":true,"base":true,"path":"A10xsingle6Z2","storm":["storm9A10xs2f19",[461,567,528,572]]}]},{"k":"A1g","n":[3392,624],"gas":[3392,448],"cam":[2912,384,864,704],"which":2,"stages":[{"label":"입구","b":[["N",104,18],["P",100,23],["P",109,23],["G",95,26],["F",109,27],["G",111,24]],"u":[[65,3058,827]],"gas":true,"base":false,"path":"A1gsingle6Z0"},{"label":"4포토","b":[["N",104,18],["P",100,23],["P",109,23],["G",95,26],["F",109,27],["G",111,24],["C",95,24],["C",109,25],["C",97,24],["C",107,26]],"u":[[65,3058,827],[67,3184,760],[67,3469,744]],"aim":[3036,954],"second":[3646,923],"gas":true,"base":false,"path":"A1gsingle6Z1","storm":["storm9A1gs1f20",[2892,779,900,320]]},{"label":"12포토","b":[["N",104,18],["P",100,23],["P",109,23],["G",95,26],["F",109,27],["G",111,24],["C",95,24],["C",109,25],["C",97,24],["C",107,26],["C",99,25],["C",107,24],["C",99,27],["C",95,22],["C",111,22],["C",113,22],["C",105,26],["C",97,22]],"u":[[65,3058,827],[67,3184,760],[67,3469,744]],"aim":[3036,954],"second":[3646,923],"gas":true,"base":true,"path":"A1gsingle6Z2","storm":["storm9A1gs2f21",[2892,779,900,320]]}]},{"k":"A5g","n":[2752,3728],"gas":[2976,3712],"cam":[2336,3296,704,704],"which":2,"stages":[{"label":"입구","b":[["N",84,115],["P",84,113],["P",82,118],["G",80,108],["F",78,111],["G",77,115],["F",77,118]],"u":[[65,2546,3675]],"gas":true,"base":false,"path":"A5gsingle6Z0"},{"label":"4포토","b":[["N",84,115],["P",84,113],["P",82,118],["G",80,108],["F",78,111],["G",77,115],["F",77,118],["C",81,111],["C",81,115],["C",83,111],["C",81,113]],"u":[[65,2546,3675],[67,2637,3615],[67,2758,3628]],"aim":[2451,3805],"second":[2636,3407],"gas":true,"base":false,"path":"A5gsingle6Z1","storm":["storm9A5gs1f22",[2307,3263,476,688]]},{"label":"6포토","b":[["N",84,115],["P",84,113],["P",82,118],["G",80,108],["F",78,111],["G",77,115],["F",77,118],["C",81,111],["C",81,115],["C",83,111],["C",81,113],["C",79,113],["C",85,111]],"u":[[65,2546,3675],[67,2637,3615],[67,2758,3628]],"aim":[2451,3805],"second":[2636,3407],"gas":true,"base":true,"path":"A5gsingle6Z2","storm":["storm9A5gs2f21",[2307,3263,476,688]]}]},{"k":"A9g","n":[288,1808],"gas":[288,1984],"cam":[0,1184,800,864],"which":2,"stages":[{"label":"입구","b":[["N",7,55],["P",9,47],["P",13,56],["F",7,45],["G",9,42],["G",15,55],["F",16,58]],"u":[[65,493,1754]],"gas":true,"base":false,"path":"A9gsingle6Z0"},{"label":"4포토","b":[["N",7,55],["P",9,47],["P",13,56],["F",7,45],["G",9,42],["G",15,55],["F",16,58],["C",13,54],["C",11,45],["C",14,58],["C",7,47]],"u":[[65,493,1754],[67,297,1581],[67,421,1702]],"aim":[304,1320],"second":[669,1794],"gas":true,"base":false,"path":"A9gsingle6Z1","storm":["storm9A9gs1f20",[160,1176,656,764]]},{"label":"11포토","b":[["N",7,55],["P",9,47],["P",13,56],["F",7,45],["G",9,42],["G",15,55],["F",16,58],["C",13,54],["C",11,45],["C",14,58],["C",7,47],["C",11,54],["C",11,47],["C",14,52],["C",7,49],["C",11,49],["C",11,56],["C",15,60]],"u":[[65,493,1754],[67,297,1581],[67,421,1702]],"aim":[304,1320],"second":[669,1794],"gas":true,"base":true,"path":"A9gsingle6Z2","storm":["storm9A9gs2f21",[160,1176,656,764]]}]},{"k":"A12c","n":[2144,1072],"gas":[2368,1024],"cam":[1760,800,672,704],"which":2,"stages":[{"label":"한쪽 봉쇄","b":[["N",65,32],["P",70,39],["G",69,34],["F",70,37]],"u":[[65,2237,1249]],"gas":true,"base":false,"path":"A12csingle6Z0"},{"label":"8포토","b":[["N",65,32],["P",70,39],["P",63,33],["G",69,34],["F",70,37],["C",67,35],["C",67,37],["C",65,37],["C",65,35],["C",63,37],["C",63,35],["C",61,33],["C",61,35]],"u":[[65,2237,1249],[67,2112,1122],[67,2209,1146]],"aim":[1871,1012],"second":[2098,1381],"gas":true,"base":false,"path":"A12csingle6Z1","storm":["storm9A12cs1f20",[1727,868,516,660]]},{"label":"17포토","b":[["N",65,32],["P",70,39],["P",63,33],["G",69,34],["F",70,37],["C",67,35],["C",67,37],["C",65,37],["C",65,35],["C",63,37],["C",63,35],["C",61,33],["C",61,35],["C",61,31],["C",61,37],["C",59,33],["C",59,35],["C",59,31],["C",63,31],["C",63,29],["C",59,29],["C",61,29]],"u":[[65,2237,1249],[67,2112,1122],[67,2209,1146]],"aim":[1871,1012],"second":[2098,1381],"gas":true,"base":true,"path":"A12csingle6Z2","storm":["storm9A12cs2f26",[1727,868,516,660]]}]},{"k":"A4c","n":[2912,2672],"gas":[2912,2848],"cam":[2528,2240,672,672],"which":2,"stages":[{"label":"한쪽 봉쇄","b":[["N",89,82],["P",84,84],["G",84,81],["F",86,84],["C",88,86]],"u":[[65,2683,2696],[65,2855,2751]],"gas":true,"base":false,"path":"A4csingle6Z0"},{"label":"8포토","b":[["N",89,82],["P",84,84],["P",87,79],["G",84,81],["F",86,84],["C",88,86],["C",85,79],["C",87,77],["C",82,82],["C",85,77],["C",89,77],["C",83,79],["C",89,79]],"u":[[65,2683,2696],[65,2855,2751],[67,2861,2603],[67,2765,2594]],"aim":[3042,2423],"second":[2742,2356],"gas":true,"base":false,"path":"A4csingle6Z1","storm":["storm9A4cs1f20",[2598,2212,588,356]]},{"label":"17포토","b":[["N",89,82],["P",84,84],["P",87,79],["G",84,81],["F",86,84],["C",88,86],["C",85,79],["C",87,77],["C",82,82],["C",85,77],["C",89,77],["C",83,79],["C",89,79],["C",91,79],["C",83,77],["C",91,77],["C",93,79],["C",93,77],["C",81,79],["C",88,75],["C",86,75],["C",90,75]],"u":[[65,2683,2696],[65,2855,2751],[67,2861,2603],[67,2765,2594]],"aim":[3042,2423],"second":[2742,2356],"gas":true,"base":true,"path":"A4csingle6Z2","storm":["storm9A4cs2f20",[2598,2212,588,356]]}]},{"k":"A8c","n":[1120,2480],"gas":[896,2368],"cam":[832,2176,704,640],"which":2,"stages":[{"label":"한쪽 봉쇄","b":[["N",33,76],["P",32,73],["F",34,73],["G",37,73],["C",38,70]],"u":[[65,1090,2323],[66,1199,2315]],"gas":true,"base":false,"path":"A8csingle6Z0"},{"label":"8포토","b":[["N",33,76],["P",32,73],["P",37,78],["F",34,73],["G",37,73],["C",38,70],["C",41,74],["C",39,76],["C",37,76],["C",41,76],["C",30,72],["C",41,78],["C",39,78]],"u":[[65,1090,2323],[66,1199,2315],[67,1192,2495],[67,1178,2562]],"aim":[1414,2436],"second":[1115,2705],"gas":true,"base":false,"path":"A8csingle6Z1","storm":["storm9A8cs1f20",[971,2292,588,560]]},{"label":"16포토","b":[["N",33,76],["P",32,73],["P",37,78],["F",34,73],["G",37,73],["C",38,70],["C",41,74],["C",39,76],["C",37,76],["C",41,76],["C",30,72],["C",41,78],["C",39,78],["C",39,80],["C",37,80],["C",41,80],["C",35,80],["C",37,82],["C",39,82],["C",33,80],["C",35,82]],"u":[[65,1090,2323],[66,1199,2315],[67,1192,2495],[67,1178,2562]],"aim":[1414,2436],"second":[1115,2705],"gas":true,"base":true,"path":"A8csingle6Z2","storm":["storm9A8cs2f20",[971,2292,588,560]]}]}],"obsAZ":[{"k":"A12","p":[1196,964],"look":[[1416,748],[1264,688]],"cam":[1150,918,92,92],"path":"eyeZA12","sight":[[1088,640,224],[1024,672,352],[992,704,416],[960,736,480],[928,768,544],[896,800,608],[896,832,608],[896,864,640],[896,896,640],[896,928,640],[896,960,640],[896,992,640],[896,1024,640],[896,1056,640],[896,1088,608],[896,1120,608],[928,1152,544],[960,1184,480],[992,1216,416],[1024,1248,352],[1152,1280,160]],"up":[[1088,576,224],[1024,608,352],[960,640,480],[928,672,544],[896,704,608],[864,736,672],[864,768,672],[832,800,736],[832,832,736],[832,864,768],[832,896,768],[832,928,768],[832,960,768],[832,992,768],[832,1024,768],[832,1056,768],[832,1088,736],[832,1120,736],[864,1152,672],[864,1184,672],[896,1216,608],[928,1248,544],[960,1280,480],[1024,1312,352],[1152,1344,160]]},{"k":"A5","p":[3436,1884],"look":[[3567,2115],[3664,2040]],"cam":[3390,1838,92,92],"path":"eyeZA5","sight":[[3328,1536,224],[3264,1568,352],[3232,1600,416],[3200,1632,480],[3168,1664,544],[3136,1696,608],[3136,1728,608],[3136,1760,640],[3136,1792,640],[3136,1824,640],[3136,1856,640],[3136,1888,640],[3136,1920,640],[3136,1952,640],[3136,1984,608],[3136,2016,608],[3168,2048,544],[3200,2080,480],[3232,2112,416],[3264,2144,352],[3392,2176,160]],"up":[[3328,1472,224],[3264,1504,352],[3200,1536,480],[3168,1568,544],[3136,1600,608],[3104,1632,672],[3104,1664,672],[3072,1696,736],[3072,1728,736],[3072,1760,768],[3072,1792,768],[3072,1824,768],[3072,1856,768],[3072,1888,768],[3072,1920,768],[3072,1952,768],[3072,1984,736],[3072,2016,736],[3104,2048,672],[3104,2080,672],[3136,2112,608],[3168,2144,544],[3200,2176,480],[3264,2208,352],[3392,2240,160]]},{"k":"A8","p":[1476,3220],"look":[[1360,3020],[1248,3406]],"cam":[1430,3174,92,92],"path":"eyeZA8","sight":[[1376,2880,224],[1312,2912,352],[1280,2944,416],[1248,2976,480],[1216,3008,544],[1184,3040,608],[1184,3072,608],[1184,3104,640],[1184,3136,640],[1184,3168,640],[1184,3200,640],[1184,3232,640],[1184,3264,640],[1184,3296,640],[1184,3328,608],[1184,3360,608],[1216,3392,544],[1248,3424,480],[1280,3456,416],[1312,3488,352],[1440,3520,160]],"up":[[1376,2816,224],[1312,2848,352],[1248,2880,480],[1216,2912,544],[1184,2944,608],[1152,2976,672],[1152,3008,672],[1120,3040,736],[1120,3072,736],[1120,3104,768],[1120,3136,768],[1120,3168,768],[1120,3200,768],[1120,3232,768],[1120,3264,768],[1120,3296,768],[1120,3328,736],[1120,3360,736],[1152,3392,672],[1152,3424,672],[1184,3456,608],[1216,3488,544],[1248,3520,480],[1312,3552,352],[1440,3584,160]]},{"k":"Ad1","p":[2364,1484],"look":[[2077,1442],[2080,1440]],"cam":[2318,1438,92,92],"path":"eyeZAd1","sight":[[2240,1152,224],[2176,1184,352],[2144,1216,416],[2112,1248,480],[2080,1280,544],[2048,1312,608],[2048,1344,608],[2048,1376,640],[2048,1408,640],[2048,1440,640],[2048,1472,640],[2048,1504,640],[2048,1536,640],[2048,1568,640],[2048,1600,608],[2048,1632,608],[2080,1664,544],[2112,1696,480],[2144,1728,416],[2176,1760,352],[2304,1792,160]],"up":[[2240,1088,224],[2176,1120,352],[2112,1152,480],[2080,1184,544],[2048,1216,608],[2016,1248,672],[2016,1280,672],[1984,1312,736],[1984,1344,736],[1984,1376,768],[1984,1408,768],[1984,1440,768],[1984,1472,768],[1984,1504,768],[1984,1536,768],[1984,1568,768],[1984,1600,736],[1984,1632,736],[2016,1664,672],[2016,1696,672],[2048,1728,608],[2080,1760,544],[2112,1792,480],[2176,1824,352],[2304,1856,160]]},{"k":"Ad2","p":[2436,2588],"look":[[2479,2303],[2249,2388]],"cam":[2390,2542,92,92],"path":"eyeZAd2","sight":[[2336,2240,224],[2272,2272,352],[2240,2304,416],[2208,2336,480],[2176,2368,544],[2144,2400,608],[2144,2432,608],[2144,2464,640],[2144,2496,640],[2144,2528,640],[2144,2560,640],[2144,2592,640],[2144,2624,640],[2144,2656,640],[2144,2688,608],[2144,2720,608],[2176,2752,544],[2208,2784,480],[2240,2816,416],[2272,2848,352],[2400,2880,160]],"up":[[2336,2176,224],[2272,2208,352],[2208,2240,480],[2176,2272,544],[2144,2304,608],[2112,2336,672],[2112,2368,672],[2080,2400,736],[2080,2432,736],[2080,2464,768],[2080,2496,768],[2080,2528,768],[2080,2560,768],[2080,2592,768],[2080,2624,768],[2080,2656,768],[2080,2688,736],[2080,2720,736],[2112,2752,672],[2112,2784,672],[2144,2816,608],[2176,2848,544],[2208,2880,480],[2272,2912,352],[2400,2944,160]]},{"k":"Ad3","p":[1356,2156],"look":[[1576,2288],[1488,2437]],"cam":[1310,2110,92,92],"path":"eyeZAd3","sight":[[1248,1824,224],[1184,1856,352],[1152,1888,416],[1120,1920,480],[1088,1952,544],[1056,1984,608],[1056,2016,608],[1056,2048,640],[1056,2080,640],[1056,2112,640],[1056,2144,640],[1056,2176,640],[1056,2208,640],[1056,2240,640],[1056,2272,608],[1056,2304,608],[1088,2336,544],[1120,2368,480],[1152,2400,416],[1184,2432,352],[1312,2464,160]],"up":[[1248,1760,224],[1184,1792,352],[1120,1824,480],[1088,1856,544],[1056,1888,608],[1024,1920,672],[1024,1952,672],[992,1984,736],[992,2016,736],[992,2048,768],[992,2080,768],[992,2112,768],[992,2144,768],[992,2176,768],[992,2208,768],[992,2240,768],[992,2272,736],[992,2304,736],[1024,2336,672],[1024,2368,672],[1056,2400,608],[1088,2432,544],[1120,2464,480],[1184,2496,352],[1312,2528,160]]},{"k":"Ad4","p":[1620,588],"look":[[1395,631],[1528,849]],"cam":[1574,542,92,92],"path":"eyeZAd4","sight":[[1504,256,224],[1440,288,352],[1408,320,416],[1376,352,480],[1344,384,544],[1312,416,608],[1312,448,608],[1312,480,640],[1312,512,640],[1312,544,640],[1312,576,640],[1312,608,640],[1312,640,640],[1312,672,640],[1312,704,608],[1312,736,608],[1344,768,544],[1376,800,480],[1408,832,416],[1440,864,352],[1568,896,160]],"up":[[1504,192,224],[1440,224,352],[1376,256,480],[1344,288,544],[1312,320,608],[1280,352,672],[1280,384,672],[1248,416,736],[1248,448,736],[1248,480,768],[1248,512,768],[1248,544,768],[1248,576,768],[1248,608,768],[1248,640,768],[1248,672,768],[1248,704,736],[1248,736,736],[1280,768,672],[1280,800,672],[1312,832,608],[1344,864,544],[1376,896,480],[1440,928,352],[1568,960,160]]},{"k":"Ad5","p":[3260,2524],"look":[[3278,2228],[3058,2376]],"cam":[3214,2478,92,92],"path":"eyeZAd5","sight":[[3136,2176,224],[3072,2208,352],[3040,2240,416],[3008,2272,480],[2976,2304,544],[2944,2336,608],[2944,2368,608],[2944,2400,640],[2944,2432,640],[2944,2464,640],[2944,2496,640],[2944,2528,640],[2944,2560,640],[2944,2592,640],[2944,2624,608],[2944,2656,608],[2976,2688,544],[3008,2720,480],[3040,2752,416],[3072,2784,352],[3200,2816,160]],"up":[[3136,2112,224],[3072,2144,352],[3008,2176,480],[2976,2208,544],[2944,2240,608],[2912,2272,672],[2912,2304,672],[2880,2336,736],[2880,2368,736],[2880,2400,768],[2880,2432,768],[2880,2464,768],[2880,2496,768],[2880,2528,768],[2880,2560,768],[2880,2592,768],[2880,2624,736],[2880,2656,736],[2912,2688,672],[2912,2720,672],[2944,2752,608],[2976,2784,544],[3008,2816,480],[3072,2848,352],[3200,2880,160]]},{"k":"Ad6","p":[1076,3812],"look":[[1189,3571],[1289,3604]],"cam":[1030,3766,92,92],"path":"eyeZAd6","sight":[[960,3488,224],[896,3520,352],[864,3552,416],[832,3584,480],[800,3616,544],[768,3648,608],[768,3680,608],[768,3712,640],[768,3744,640],[768,3776,640],[768,3808,640],[768,3840,640],[768,3872,640],[768,3904,640],[768,3936,608],[768,3968,608],[800,4000,544],[832,4032,480],[864,4064,416]],"up":[[960,3424,224],[896,3456,352],[832,3488,480],[800,3520,544],[768,3552,608],[736,3584,672],[736,3616,672],[704,3648,736],[704,3680,736],[704,3712,768],[704,3744,768],[704,3776,768],[704,3808,768],[704,3840,768],[704,3872,768],[704,3904,768],[704,3936,736],[704,3968,736],[736,4000,672],[736,4032,672],[768,4064,608]]}],"MZ":[{"k":"M1","n":[2944,272],"gas":[2720,288],"cam":[2560,0,576,800],"which":1,"stages":[{"label":"초반","b":[["N",90,7],["P",88,11],["F",86,15],["G",89,15],["C",86,13],["C",88,13]],"u":[[64,2855,477],[65,2984,536]],"gas":false,"base":false,"path":"M1single6Z0"},{"label":"973","b":[["N",90,7],["P",88,11],["P",88,9],["F",86,15],["G",89,15],["C",86,13],["C",88,13],["C",90,13],["C",92,13],["C",86,11],["C",90,11],["C",84,11],["C",92,11]],"u":[[65,2855,475],[65,2984,536],[67,2802,414],[67,2937,414]],"aim":[2838,671],"second":[2949,676],"gas":true,"base":true,"path":"M1single6Z1","storm":["storm9M1s1f22",[2694,527,400,296]]}]},{"k":"M5","n":[3808,2960],"gas":[3808,2784],"cam":[3200,2688,896,480],"which":1,"stages":[{"label":"초반","b":[["N",117,91],["P",114,91],["G",106,89],["F",107,92],["C",110,94],["C",110,92]],"u":[[64,3484,2840],[65,3527,3003]],"gas":false,"base":false,"path":"M5single6Z0"},{"label":"973","b":[["N",117,91],["P",114,91],["P",108,94],["G",106,89],["F",107,92],["C",110,94],["C",110,92],["C",110,88],["C",110,90],["C",112,88],["C",112,90],["C",112,92],["C",112,94]],"u":[[65,3484,2836],[65,3527,3003],[67,3581,2943],[67,3581,2878]],"aim":[3330,2987],"second":[3321,2871],"gas":true,"base":true,"path":"M5single6Z1","storm":["storm9M5s1f21",[3177,2727,300,404]]}]},{"k":"M7","n":[1152,3824],"gas":[1376,3808],"cam":[928,3296,576,800],"which":1,"stages":[{"label":"초반","b":[["N",34,118],["P",37,115],["F",35,111],["G",38,110],["C",35,113],["C",37,113]],"u":[[64,1110,3581],[65,1213,3617]],"gas":false,"base":false,"path":"M7single6Z0"},{"label":"973","b":[["N",34,118],["P",37,115],["P",38,117],["F",35,111],["G",38,110],["C",35,113],["C",37,113],["C",39,113],["C",41,113],["C",35,115],["C",39,115],["C",33,115],["C",41,115]],"u":[[65,1110,3577],[65,1213,3617],[67,1146,3679],[67,1291,3679]],"aim":[1160,3412],"second":[1275,3420],"gas":true,"base":true,"path":"M7single6Z1","storm":["storm9M7s1f19",[1016,3268,404,296]]}]},{"k":"M11","n":[288,1168],"gas":[288,1344],"cam":[0,960,896,480],"which":1,"stages":[{"label":"초반","b":[["N",7,35],["P",12,36],["G",18,34],["F",18,37],["C",16,39],["C",16,37]],"u":[[64,631,1080],[65,569,1243]],"gas":false,"base":false,"path":"M11single6Z0"},{"label":"973","b":[["N",7,35],["P",12,36],["P",18,39],["G",18,34],["F",18,37],["C",16,39],["C",16,37],["C",16,33],["C",16,35],["C",14,33],["C",14,35],["C",14,37],["C",14,39]],"u":[[65,631,1076],[65,569,1243],[67,508,1246],[67,499,1119]],"aim":[773,1237],"second":[762,1125],"gas":true,"base":true,"path":"M11single6Z1","storm":["storm9M11s1f22",[618,981,300,400]]}]},{"k":"M12x","n":[1792,240],"gas":[1568,224],"cam":[1440,0,576,672],"which":2,"stages":[{"label":"입구","b":[["N",54,6],["P",55,11],["P",57,11],["G",51,10],["F",54,13]],"u":[[65,1622,336]],"gas":true,"base":false,"path":"M12xsingle6Z0"},{"label":"8포토","b":[["N",54,6],["P",55,11],["P",57,11],["G",51,10],["F",54,13],["C",56,15],["C",57,13],["C",55,9],["C",52,8],["C",57,9],["C",50,8],["C",48,8],["C",59,12]],"u":[[65,1622,336],[67,1749,313],[67,1664,317]],"aim":[1642,457],"second":[1591,562],"gas":true,"base":false,"path":"M12xsingle6Z1","storm":["storm9M12xs1f21",[1447,313,340,396]]},{"label":"11포토","b":[["N",54,6],["P",55,11],["P",57,11],["G",51,10],["F",54,13],["C",56,15],["C",57,13],["C",55,9],["C",52,8],["C",57,9],["C",50,8],["C",48,8],["C",59,12],["C",59,14],["C",59,10],["C",59,8]],"u":[[65,1622,336],[67,1749,313],[67,1664,317]],"aim":[1642,457],"second":[1591,562],"gas":true,"base":true,"path":"M12xsingle6Z2","storm":["storm9M12xs2f20",[1447,313,340,396]]}]},{"k":"M3x","n":[3840,1744],"gas":[3840,1568],"cam":[3360,1472,736,544],"which":2,"stages":[{"label":"입구","b":[["N",118,53],["P",116,53],["P",118,58],["F",114,51],["G",110,53]],"u":[[65,3641,1691]],"gas":true,"base":false,"path":"M3xsingle6Z0"},{"label":"4포토","b":[["N",118,53],["P",116,53],["P",118,58],["F",114,51],["G",110,53],["C",114,53],["C",112,56],["C",114,55],["C",114,57]],"u":[[65,3641,1691],[67,3683,1758],[67,3730,1822]],"aim":[3483,1584],"second":[3562,1662],"gas":true,"base":false,"path":"M3xsingle6Z1","storm":["storm9M3xs1f22",[3339,1440,368,368]]},{"label":"9포토","b":[["N",118,53],["P",116,53],["P",118,58],["F",114,51],["G",110,53],["C",114,53],["C",112,56],["C",114,55],["C",114,57],["C",116,55],["C",116,49],["C",116,57],["C",118,56],["C",114,59]],"u":[[65,3641,1691],[67,3683,1758],[67,3730,1822]],"aim":[3483,1584],"second":[3562,1662],"gas":true,"base":true,"path":"M3xsingle6Z2","storm":["storm9M3xs2f21",[3339,1440,368,368]]}]},{"k":"M6x","n":[2304,3856],"gas":[2528,3872],"cam":[2048,3392,576,704],"which":2,"stages":[{"label":"입구","b":[["N",70,119],["P",70,115],["P",72,115],["F",71,113],["G",74,115]],"u":[[65,2375,3675]],"gas":true,"base":false,"path":"M6xsingle6Z0"},{"label":"8포토","b":[["N",70,119],["P",70,115],["P",72,115],["F",71,113],["G",74,115],["C",78,117],["C",76,118],["C",74,118],["C",72,117],["C",70,117],["C",70,111],["C",69,113],["C",68,115]],"u":[[65,2375,3675],[67,2370,3757],[67,2230,3679]],"aim":[2499,3528],"second":[2439,3606],"gas":true,"base":false,"path":"M6xsingle6Z1","storm":["storm9M6xs1f20",[2295,3384,348,368]]},{"label":"13포토","b":[["N",70,119],["P",70,115],["P",72,115],["F",71,113],["G",74,115],["C",78,117],["C",76,118],["C",74,118],["C",72,117],["C",70,117],["C",70,111],["C",69,113],["C",68,115],["C",68,117],["C",68,111],["C",66,114],["C",66,112],["C",66,116]],"u":[[65,2375,3675],[67,2370,3757],[67,2230,3679]],"aim":[2499,3528],"second":[2439,3606],"gas":true,"base":true,"path":"M6xsingle6Z2","storm":["storm9M6xs2f22",[2295,3384,348,368]]}]},{"k":"M9x","n":[256,2352],"gas":[256,2528],"cam":[0,2080,800,576],"which":2,"stages":[{"label":"입구","b":[["N",6,72],["P",8,68],["P",10,73],["G",14,72],["C",12,75]],"u":[[65,445,2395]],"gas":true,"base":false,"path":"M9xsingle6Z0"},{"label":"8포토","b":[["N",6,72],["P",8,68],["P",10,73],["G",14,72],["C",12,75],["C",12,73],["C",14,70],["C",12,71],["C",12,69],["C",10,75],["C",10,71],["C",10,77]],"u":[[65,445,2395],[67,450,2322],[67,398,2271]],"aim":[605,2536],"second":[660,2232],"gas":true,"base":false,"path":"M9xsingle6Z1","storm":["storm9M9xs1f21",[461,2088,344,592]]},{"label":"11포토","b":[["N",6,72],["P",8,68],["P",10,73],["G",14,72],["C",12,75],["C",12,73],["C",14,70],["C",12,71],["C",12,69],["C",10,75],["C",10,71],["C",10,77],["C",10,69],["C",8,70],["C",12,67]],"u":[[65,445,2395],[67,450,2322],[67,398,2271]],"aim":[605,2536],"second":[660,2232],"gas":true,"base":true,"path":"M9xsingle6Z2","storm":["storm9M9xs2f21",[461,2088,344,592]]}]}],"obsMZ":[{"k":"M1","p":[2564,548],"look":[[2790,667],[2632,804]],"cam":[2518,502,92,92],"path":"eyeZM1","sight":[[2464,224,224],[2400,256,352],[2368,288,416],[2336,320,480],[2304,352,544],[2272,384,608],[2272,416,608],[2272,448,640],[2272,480,640],[2272,512,640],[2272,544,640],[2272,576,640],[2272,608,640],[2272,640,640],[2272,672,608],[2272,704,608],[2304,736,544],[2336,768,480],[2368,800,416],[2400,832,352],[2528,864,160]],"up":[[2464,160,224],[2400,192,352],[2336,224,480],[2304,256,544],[2272,288,608],[2240,320,672],[2240,352,672],[2208,384,736],[2208,416,736],[2208,448,768],[2208,480,768],[2208,512,768],[2208,544,768],[2208,576,768],[2208,608,768],[2208,640,768],[2208,672,736],[2208,704,736],[2240,736,672],[2240,768,672],[2272,800,608],[2304,832,544],[2336,864,480],[2400,896,352],[2528,928,160]]},{"k":"M5","p":[3540,2636],"look":[[3308,2862],[3254,2621]],"cam":[3494,2590,92,92],"path":"eyeZM5","sight":[[3424,2304,224],[3360,2336,352],[3328,2368,416],[3296,2400,480],[3264,2432,544],[3232,2464,608],[3232,2496,608],[3232,2528,640],[3232,2560,640],[3232,2592,640],[3232,2624,640],[3232,2656,640],[3232,2688,640],[3232,2720,640],[3232,2752,608],[3232,2784,608],[3264,2816,544],[3296,2848,480],[3328,2880,416],[3360,2912,352],[3488,2944,160]],"up":[[3424,2240,224],[3360,2272,352],[3296,2304,480],[3264,2336,544],[3232,2368,608],[3200,2400,672],[3200,2432,672],[3168,2464,736],[3168,2496,736],[3168,2528,768],[3168,2560,768],[3168,2592,768],[3168,2624,768],[3168,2656,768],[3168,2688,768],[3168,2720,768],[3168,2752,736],[3168,2784,736],[3200,2816,672],[3200,2848,672],[3232,2880,608],[3264,2912,544],[3296,2944,480],[3360,2976,352],[3488,3008,160]]},{"k":"M7","p":[1500,3636],"look":[[1332,3446],[1474,3342]],"cam":[1454,3590,92,92],"path":"eyeZM7","sight":[[1376,3296,224],[1312,3328,352],[1280,3360,416],[1248,3392,480],[1216,3424,544],[1184,3456,608],[1184,3488,608],[1184,3520,640],[1184,3552,640],[1184,3584,640],[1184,3616,640],[1184,3648,640],[1184,3680,640],[1184,3712,640],[1184,3744,608],[1184,3776,608],[1216,3808,544],[1248,3840,480],[1280,3872,416],[1312,3904,352],[1440,3936,160]],"up":[[1376,3232,224],[1312,3264,352],[1248,3296,480],[1216,3328,544],[1184,3360,608],[1152,3392,672],[1152,3424,672],[1120,3456,736],[1120,3488,736],[1120,3520,768],[1120,3552,768],[1120,3584,768],[1120,3616,768],[1120,3648,768],[1120,3680,768],[1120,3712,768],[1120,3744,736],[1120,3776,736],[1152,3808,672],[1152,3840,672],[1184,3872,608],[1216,3904,544],[1248,3936,480],[1312,3968,352],[1440,4000,160]]},{"k":"M11","p":[524,1428],"look":[[778,1253],[778,1512]],"cam":[478,1382,92,92],"path":"eyeZM11","sight":[[416,1088,224],[352,1120,352],[320,1152,416],[288,1184,480],[256,1216,544],[224,1248,608],[224,1280,608],[224,1312,640],[224,1344,640],[224,1376,640],[224,1408,640],[224,1440,640],[224,1472,640],[224,1504,640],[224,1536,608],[224,1568,608],[256,1600,544],[288,1632,480],[320,1664,416],[352,1696,352],[480,1728,160]],"up":[[416,1024,224],[352,1056,352],[288,1088,480],[256,1120,544],[224,1152,608],[192,1184,672],[192,1216,672],[160,1248,736],[160,1280,736],[160,1312,768],[160,1344,768],[160,1376,768],[160,1408,768],[160,1440,768],[160,1472,768],[160,1504,768],[160,1536,736],[160,1568,736],[192,1600,672],[192,1632,672],[224,1664,608],[256,1696,544],[288,1728,480],[352,1760,352],[480,1792,160]]},{"k":"Md1","p":[2692,1420],"look":[[2952,1510],[2888,1272]],"cam":[2646,1374,92,92],"path":"eyeZMd1","sight":[[2592,1088,224],[2528,1120,352],[2496,1152,416],[2464,1184,480],[2432,1216,544],[2400,1248,608],[2400,1280,608],[2400,1312,640],[2400,1344,640],[2400,1376,640],[2400,1408,640],[2400,1440,640],[2400,1472,640],[2400,1504,640],[2400,1536,608],[2400,1568,608],[2432,1600,544],[2464,1632,480],[2496,1664,416],[2528,1696,352],[2656,1728,160]],"up":[[2592,1024,224],[2528,1056,352],[2464,1088,480],[2432,1120,544],[2400,1152,608],[2368,1184,672],[2368,1216,672],[2336,1248,736],[2336,1280,736],[2336,1312,768],[2336,1344,768],[2336,1376,768],[2336,1408,768],[2336,1440,768],[2336,1472,768],[2336,1504,768],[2336,1536,736],[2336,1568,736],[2368,1600,672],[2368,1632,672],[2400,1664,608],[2432,1696,544],[2464,1728,480],[2528,1760,352],[2656,1792,160]]},{"k":"Md2","p":[2916,2068],"look":[[3064,1908],[3200,2097]],"cam":[2870,2022,92,92],"path":"eyeZMd2","sight":[[2816,1728,224],[2752,1760,352],[2720,1792,416],[2688,1824,480],[2656,1856,544],[2624,1888,608],[2624,1920,608],[2624,1952,640],[2624,1984,640],[2624,2016,640],[2624,2048,640],[2624,2080,640],[2624,2112,640],[2624,2144,640],[2624,2176,608],[2624,2208,608],[2656,2240,544],[2688,2272,480],[2720,2304,416],[2752,2336,352],[2880,2368,160]],"up":[[2816,1664,224],[2752,1696,352],[2688,1728,480],[2656,1760,544],[2624,1792,608],[2592,1824,672],[2592,1856,672],[2560,1888,736],[2560,1920,736],[2560,1952,768],[2560,1984,768],[2560,2016,768],[2560,2048,768],[2560,2080,768],[2560,2112,768],[2560,2144,768],[2560,2176,736],[2560,2208,736],[2592,2240,672],[2592,2272,672],[2624,2304,608],[2656,2336,544],[2688,2368,480],[2752,2400,352],[2880,2432,160]]},{"k":"Md4","p":[580,1764],"look":[[814,1647],[832,1940]],"cam":[534,1718,92,92],"path":"eyeZMd4","sight":[[480,1440,224],[416,1472,352],[384,1504,416],[352,1536,480],[320,1568,544],[288,1600,608],[288,1632,608],[288,1664,640],[288,1696,640],[288,1728,640],[288,1760,640],[288,1792,640],[288,1824,640],[288,1856,640],[288,1888,608],[288,1920,608],[320,1952,544],[352,1984,480],[384,2016,416],[416,2048,352],[544,2080,160]],"up":[[480,1376,224],[416,1408,352],[352,1440,480],[320,1472,544],[288,1504,608],[256,1536,672],[256,1568,672],[224,1600,736],[224,1632,736],[224,1664,768],[224,1696,768],[224,1728,768],[224,1760,768],[224,1792,768],[224,1824,768],[224,1856,768],[224,1888,736],[224,1920,736],[256,1952,672],[256,1984,672],[288,2016,608],[320,2048,544],[352,2080,480],[416,2112,352],[544,2144,160]]},{"k":"Md5","p":[2084,1148],"look":[[2236,924],[1965,926]],"cam":[2038,1102,92,92],"path":"eyeZMd5","sight":[[1984,800,224],[1920,832,352],[1888,864,416],[1856,896,480],[1824,928,544],[1792,960,608],[1792,992,608],[1792,1024,640],[1792,1056,640],[1792,1088,640],[1792,1120,640],[1792,1152,640],[1792,1184,640],[1792,1216,640],[1792,1248,608],[1792,1280,608],[1824,1312,544],[1856,1344,480],[1888,1376,416],[1920,1408,352],[2048,1440,160]],"up":[[1984,736,224],[1920,768,352],[1856,800,480],[1824,832,544],[1792,864,608],[1760,896,672],[1760,928,672],[1728,960,736],[1728,992,736],[1728,1024,768],[1728,1056,768],[1728,1088,768],[1728,1120,768],[1728,1152,768],[1728,1184,768],[1728,1216,768],[1728,1248,736],[1728,1280,736],[1760,1312,672],[1760,1344,672],[1792,1376,608],[1824,1408,544],[1856,1440,480],[1920,1472,352],[2048,1504,160]]},{"k":"Md6","p":[2068,2908],"look":[[2231,3131],[1979,3132]],"cam":[2022,2862,92,92],"path":"eyeZMd6","sight":[[1952,2560,224],[1888,2592,352],[1856,2624,416],[1824,2656,480],[1792,2688,544],[1760,2720,608],[1760,2752,608],[1760,2784,640],[1760,2816,640],[1760,2848,640],[1760,2880,640],[1760,2912,640],[1760,2944,640],[1760,2976,640],[1760,3008,608],[1760,3040,608],[1792,3072,544],[1824,3104,480],[1856,3136,416],[1888,3168,352],[2016,3200,160]],"up":[[1952,2496,224],[1888,2528,352],[1824,2560,480],[1792,2592,544],[1760,2624,608],[1728,2656,672],[1728,2688,672],[1696,2720,736],[1696,2752,736],[1696,2784,768],[1696,2816,768],[1696,2848,768],[1696,2880,768],[1696,2912,768],[1696,2944,768],[1696,2976,768],[1696,3008,736],[1696,3040,736],[1728,3072,672],[1728,3104,672],[1760,3136,608],[1792,3168,544],[1824,3200,480],[1888,3232,352],[2016,3264,160]]},{"k":"Md7","p":[3484,1092],"look":[[3224,1091],[3335,1309]],"cam":[3438,1046,92,92],"path":"eyeZMd7","sight":[[3360,768,224],[3296,800,352],[3264,832,416],[3232,864,480],[3200,896,544],[3168,928,608],[3168,960,608],[3168,992,640],[3168,1024,640],[3168,1056,640],[3168,1088,640],[3168,1120,640],[3168,1152,640],[3168,1184,640],[3168,1216,608],[3168,1248,608],[3200,1280,544],[3232,1312,480],[3264,1344,416],[3296,1376,352],[3424,1408,160]],"up":[[3360,704,224],[3296,736,352],[3232,768,480],[3200,800,544],[3168,832,608],[3136,864,672],[3136,896,672],[3104,928,736],[3104,960,736],[3104,992,768],[3104,1024,768],[3104,1056,768],[3104,1088,768],[3104,1120,768],[3104,1152,768],[3104,1184,768],[3104,1216,736],[3104,1248,736],[3136,1280,672],[3136,1312,672],[3168,1344,608],[3200,1376,544],[3232,1408,480],[3296,1440,352],[3424,1472,160]]},{"k":"Md8","p":[3124,3356],"look":[[3129,3120],[2911,3182]],"cam":[3078,3310,92,92],"path":"eyeZMd8","sight":[[3008,3008,224],[2944,3040,352],[2912,3072,416],[2880,3104,480],[2848,3136,544],[2816,3168,608],[2816,3200,608],[2816,3232,640],[2816,3264,640],[2816,3296,640],[2816,3328,640],[2816,3360,640],[2816,3392,640],[2816,3424,640],[2816,3456,608],[2816,3488,608],[2848,3520,544],[2880,3552,480],[2912,3584,416],[2944,3616,352],[3072,3648,160]],"up":[[3008,2944,224],[2944,2976,352],[2880,3008,480],[2848,3040,544],[2816,3072,608],[2784,3104,672],[2784,3136,672],[2752,3168,736],[2752,3200,736],[2752,3232,768],[2752,3264,768],[2752,3296,768],[2752,3328,768],[2752,3360,768],[2752,3392,768],[2752,3424,768],[2752,3456,736],[2752,3488,736],[2784,3520,672],[2784,3552,672],[2816,3584,608],[2848,3616,544],[2880,3648,480],[2944,3680,352],[3072,3712,160]]},{"k":"Md9","p":[676,3172],"look":[[981,3155],[792,2951]],"cam":[630,3126,92,92],"path":"eyeZMd9","sight":[[576,2848,224],[512,2880,352],[480,2912,416],[448,2944,480],[416,2976,544],[384,3008,608],[384,3040,608],[384,3072,640],[384,3104,640],[384,3136,640],[384,3168,640],[384,3200,640],[384,3232,640],[384,3264,640],[384,3296,608],[384,3328,608],[416,3360,544],[448,3392,480],[480,3424,416],[512,3456,352],[640,3488,160]],"up":[[576,2784,224],[512,2816,352],[448,2848,480],[416,2880,544],[384,2912,608],[352,2944,672],[352,2976,672],[320,3008,736],[320,3040,736],[320,3072,768],[320,3104,768],[320,3136,768],[320,3168,768],[320,3200,768],[320,3232,768],[320,3264,768],[320,3296,736],[320,3328,736],[352,3360,672],[352,3392,672],[384,3424,608],[416,3456,544],[448,3488,480],[512,3520,352],[640,3552,160]]},{"k":"Md10","p":[972,716],"look":[[1012,984],[1218,884]],"cam":[926,670,92,92],"path":"eyeZMd10","sight":[[864,384,224],[800,416,352],[768,448,416],[736,480,480],[704,512,544],[672,544,608],[672,576,608],[672,608,640],[672,640,640],[672,672,640],[672,704,640],[672,736,640],[672,768,640],[672,800,640],[672,832,608],[672,864,608],[704,896,544],[736,928,480],[768,960,416],[800,992,352],[928,1024,160]],"up":[[864,320,224],[800,352,352],[736,384,480],[704,416,544],[672,448,608],[640,480,672],[640,512,672],[608,544,736],[608,576,736],[608,608,768],[608,640,768],[608,672,768],[608,704,768],[608,736,768],[608,768,768],[608,800,768],[608,832,736],[608,864,736],[640,896,672],[640,928,672],[672,960,608],[704,992,544],[736,1024,480],[800,1056,352],[928,1088,160]]},{"k":"Md11","p":[2652,2620],"look":[[2872,2469],[2808,2356]],"cam":[2606,2574,92,92],"path":"eyeZMd11","sight":[[2528,2272,224],[2464,2304,352],[2432,2336,416],[2400,2368,480],[2368,2400,544],[2336,2432,608],[2336,2464,608],[2336,2496,640],[2336,2528,640],[2336,2560,640],[2336,2592,640],[2336,2624,640],[2336,2656,640],[2336,2688,640],[2336,2720,608],[2336,2752,608],[2368,2784,544],[2400,2816,480],[2432,2848,416],[2464,2880,352],[2592,2912,160]],"up":[[2528,2208,224],[2464,2240,352],[2400,2272,480],[2368,2304,544],[2336,2336,608],[2304,2368,672],[2304,2400,672],[2272,2432,736],[2272,2464,736],[2272,2496,768],[2272,2528,768],[2272,2560,768],[2272,2592,768],[2272,2624,768],[2272,2656,768],[2272,2688,768],[2272,2720,736],[2272,2752,736],[2304,2784,672],[2304,2816,672],[2336,2848,608],[2368,2880,544],[2400,2912,480],[2464,2944,352],[2592,2976,160]]},{"k":"Md12","p":[1444,1484],"look":[[1449,1221],[1632,1261]],"cam":[1398,1438,92,92],"path":"eyeZMd12","sight":[[1344,1152,224],[1280,1184,352],[1248,1216,416],[1216,1248,480],[1184,1280,544],[1152,1312,608],[1152,1344,608],[1152,1376,640],[1152,1408,640],[1152,1440,640],[1152,1472,640],[1152,1504,640],[1152,1536,640],[1152,1568,640],[1152,1600,608],[1152,1632,608],[1184,1664,544],[1216,1696,480],[1248,1728,416],[1280,1760,352],[1408,1792,160]],"up":[[1344,1088,224],[1280,1120,352],[1216,1152,480],[1184,1184,544],[1152,1216,608],[1120,1248,672],[1120,1280,672],[1088,1312,736],[1088,1344,736],[1088,1376,768],[1088,1408,768],[1088,1440,768],[1088,1472,768],[1088,1504,768],[1088,1536,768],[1088,1568,768],[1088,1600,736],[1088,1632,736],[1120,1664,672],[1120,1696,672],[1152,1728,608],[1184,1760,544],[1216,1792,480],[1280,1824,352],[1408,1856,160]]}],"AT":[{"k":"A12","n":[1376,240],"gas":[1280,64],"cam":[1056,0,640,608],"which":1,"stages":[{"label":"입구","b":[["N",41,6],["P",36,14],["P",38,14],["P",40,14],["P",42,14]],"u":[],"gas":true,"base":false,"path":"A12single6T0","patch":[1388,140,168,232]},{"label":"드랍 대비","b":[["N",41,6],["P",36,14],["P",38,14],["P",40,14],["P",42,14],["P",45,8],["C",45,6]],"u":[],"gas":true,"base":true,"path":"A12single6T1"}]},{"k":"A5","n":[3776,2480],"gas":[4000,2464],"cam":[3488,2208,608,544],"which":1,"stages":[{"label":"입구","b":[["N",116,76],["P",112,72],["P",114,72],["P",116,72],["P",118,72]],"u":[],"gas":true,"base":false,"path":"A5single6T0","patch":[3788,2380,168,168]},{"label":"드랍 대비","b":[["N",116,76],["P",112,72],["P",114,72],["P",116,72],["P",118,72],["C",120,76]],"u":[],"gas":true,"base":true,"path":"A5single6T1"}]},{"k":"A8","n":[768,3536],"gas":[736,3712],"cam":[448,3296,704,512],"which":1,"stages":[{"label":"입구","b":[["N",22,109],["P",31,106],["P",31,108],["P",31,110],["P",31,112]],"u":[],"gas":true,"base":false,"path":"A8single6T0","patch":[556,3340,232,296]},{"label":"드랍 대비","b":[["N",22,109],["P",31,106],["P",31,108],["P",31,110],["P",31,112],["P",21,106],["C",19,110]],"u":[],"gas":true,"base":true,"path":"A8single6T1"}]},{"k":"A2x","n":[3840,1520],"gas":[3904,1344],"cam":[3520,1248,576,480],"which":1,"stages":[{"label":"최소 비용","b":[["N",118,46],["P",117,44],["P",118,42],["P",121,49],["C",123,49]],"u":[],"gas":true,"base":false,"path":"A2xsingle6T0","patch":[3852,1420,200,264]},{"label":"드랍 대비","b":[["N",118,46],["P",117,44],["P",118,42],["P",121,49],["P",123,49],["C",122,46]],"u":[],"gas":true,"base":true,"path":"A2xsingle6T1"}]},{"k":"A6x","n":[1568,3856],"gas":[1664,4032],"cam":[1216,3616,640,480],"which":1,"stages":[{"label":"최소 비용","b":[["N",47,119],["P",41,120],["P",43,119],["P",51,119],["P",52,121],["P",53,123],["C",45,118]],"u":[],"gas":true,"base":false,"path":"A6xsingle6T0","patch":[1388,3724,168,328]},{"label":"드랍 대비","b":[["N",47,119],["P",41,120],["P",43,119],["P",45,118],["P",51,119],["P",52,121],["P",53,123],["C",45,123]],"u":[],"gas":true,"base":true,"path":"A6xsingle6T1"}]},{"k":"A10x","n":[544,784],"gas":[320,800],"cam":[192,512,576,480],"which":1,"stages":[{"label":"최소 비용","b":[["N",15,23],["P",12,25],["P",14,26],["P",18,19],["C",18,21]],"u":[],"gas":true,"base":false,"path":"A10xsingle6T0","patch":[396,556,328,264]},{"label":"드랍 대비","b":[["N",15,23],["P",12,25],["P",14,26],["P",18,20],["P",19,22],["C",14,21]],"u":[],"gas":true,"base":true,"path":"A10xsingle6T1"}]},{"k":"A1g","n":[3392,624],"gas":[3392,448],"cam":[3136,320,576,512],"which":1,"stages":[{"label":"최소 비용","b":[["N",104,18],["P",102,15],["P",102,17],["P",107,21],["P",108,13],["C",109,21]],"u":[],"gas":true,"base":false,"path":"A1gsingle6T0","patch":[3404,556,200,232]},{"label":"드랍 대비","b":[["N",104,18],["P",102,15],["P",102,17],["P",107,21],["P",108,13],["P",109,21],["C",108,19]],"u":[],"gas":true,"base":true,"path":"A1gsingle6T1"}]},{"k":"A5g","n":[2752,3728],"gas":[2976,3712],"cam":[2496,3392,704,608],"which":1,"stages":[{"label":"최소 비용","b":[["N",84,115],["P",81,118],["P",82,116],["P",87,113],["P",95,115],["C",89,114]],"u":[],"gas":true,"base":false,"path":"A5gsingle6T0","patch":[2668,3436,488,456]},{"label":"드랍 대비","b":[["N",84,115],["P",81,118],["P",82,116],["P",85,109],["P",85,111],["P",85,113],["C",87,118]],"u":[],"gas":true,"base":true,"path":"A5gsingle6T1"}]},{"k":"A9g","n":[288,1808],"gas":[288,1984],"cam":[0,1472,576,704],"which":1,"stages":[{"label":"최소 비용","b":[["N",7,55],["P",6,49],["P",7,51],["P",8,63],["P",11,57],["P",11,59],["C",7,53]],"u":[],"gas":true,"base":false,"path":"A9gsingle6T0","patch":[108,1644,264,264]},{"label":"드랍 대비","b":[["N",7,55],["P",6,49],["P",7,51],["P",8,53],["P",8,63],["P",11,57],["P",11,59],["C",5,56]],"u":[],"gas":true,"base":true,"path":"A9gsingle6T1"}]},{"k":"A12c","n":[2144,1072],"gas":[2368,1024],"cam":[1888,768,576,480],"which":1,"stages":[{"label":"최소 비용","b":[["N",65,32],["P",63,30],["P",64,28],["P",71,33],["C",69,34]],"u":[],"gas":true,"base":false,"path":"A12csingle6T0","patch":[1964,876,360,328]},{"label":"드랍 대비","b":[["N",65,32],["P",64,28],["P",64,30],["P",69,34],["P",71,33],["C",68,29]],"u":[],"gas":true,"base":true,"path":"A12csingle6T1"}]},{"k":"A4c","n":[2912,2672],"gas":[2912,2848],"cam":[2656,2400,576,544],"which":0,"stages":[{"label":"드랍 대비","b":[["N",89,82],["P",87,84],["P",93,80],["P",94,78],["C",88,86]],"u":[],"gas":true,"base":true,"path":"A4csingle6T0"}]},{"k":"A8c","n":[1120,2480],"gas":[896,2368],"cam":[736,2208,576,544],"which":1,"stages":[{"label":"최소 비용","b":[["N",33,76],["P",30,72],["P",32,73],["P",33,80],["P",34,74],["P",35,79],["C",31,81]],"u":[],"gas":true,"base":false,"path":"A8csingle6T0","patch":[908,2412,200,296]},{"label":"드랍 대비","b":[["N",33,76],["P",30,72],["P",31,81],["P",32,73],["P",33,80],["P",34,74],["P",35,79],["C",30,77]],"u":[],"gas":true,"base":true,"path":"A8csingle6T1"}]},{"k":"A12b","n":[2272,240],"gas":[2048,224],"cam":[1952,0,640,480],"which":0,"stages":[{"label":"드랍 대비","b":[["N",69,6],["P",67,4],["C",70,4]],"u":[],"gas":true,"base":true,"path":"A12bsingle6T0"}]},{"k":"A8b","n":[288,2960],"gas":[288,2784],"cam":[0,2688,576,544],"which":0,"stages":[{"label":"드랍 대비","b":[["N",7,91],["P",5,89],["C",5,93]],"u":[],"gas":true,"base":true,"path":"A8bsingle6T0"}]},{"k":"A4b","n":[3808,3248],"gas":[3808,3072],"cam":[3520,2976,576,512],"which":0,"stages":[{"label":"드랍 대비","b":[["N",117,100],["P",120,104],["C",121,100]],"u":[],"gas":true,"base":true,"path":"A4bsingle6T0"}]}],"obsAT":[{"k":"A12","p":[1196,964],"look":[[1394,737],[1280,672]],"cam":[1150,918,92,92],"path":"eyeTA12","sight":[[1088,640,224],[1024,672,352],[992,704,416],[960,736,480],[928,768,544],[896,800,608],[896,832,608],[896,864,640],[896,896,640],[896,928,640],[896,960,640],[896,992,640],[896,1024,640],[896,1056,640],[896,1088,608],[896,1120,608],[928,1152,544],[960,1184,480],[992,1216,416],[1024,1248,352],[1152,1280,160]],"up":[[1088,576,224],[1024,608,352],[960,640,480],[928,672,544],[896,704,608],[864,736,672],[864,768,672],[832,800,736],[832,832,736],[832,864,768],[832,896,768],[832,928,768],[832,960,768],[832,992,768],[832,1024,768],[832,1056,768],[832,1088,736],[832,1120,736],[864,1152,672],[864,1184,672],[896,1216,608],[928,1248,544],[960,1280,480],[1024,1312,352],[1152,1344,160]]},{"k":"A5","p":[3436,1884],"look":[[3681,1784],[3488,1536]],"cam":[3390,1838,92,92],"path":"eyeTA5","sight":[[3328,1536,224],[3264,1568,352],[3232,1600,416],[3200,1632,480],[3168,1664,544],[3136,1696,608],[3136,1728,608],[3136,1760,640],[3136,1792,640],[3136,1824,640],[3136,1856,640],[3136,1888,640],[3136,1920,640],[3136,1952,640],[3136,1984,608],[3136,2016,608],[3168,2048,544],[3200,2080,480],[3232,2112,416],[3264,2144,352],[3392,2176,160]],"up":[[3328,1472,224],[3264,1504,352],[3200,1536,480],[3168,1568,544],[3136,1600,608],[3104,1632,672],[3104,1664,672],[3072,1696,736],[3072,1728,736],[3072,1760,768],[3072,1792,768],[3072,1824,768],[3072,1856,768],[3072,1888,768],[3072,1920,768],[3072,1952,768],[3072,1984,736],[3072,2016,736],[3104,2048,672],[3104,2080,672],[3136,2112,608],[3168,2144,544],[3200,2176,480],[3264,2208,352],[3392,2240,160]]},{"k":"A8","p":[1476,3220],"look":[[1240,3352],[1245,3418]],"cam":[1430,3174,92,92],"path":"eyeTA8","sight":[[1376,2880,224],[1312,2912,352],[1280,2944,416],[1248,2976,480],[1216,3008,544],[1184,3040,608],[1184,3072,608],[1184,3104,640],[1184,3136,640],[1184,3168,640],[1184,3200,640],[1184,3232,640],[1184,3264,640],[1184,3296,640],[1184,3328,608],[1184,3360,608],[1216,3392,544],[1248,3424,480],[1280,3456,416],[1312,3488,352],[1440,3520,160]],"up":[[1376,2816,224],[1312,2848,352],[1248,2880,480],[1216,2912,544],[1184,2944,608],[1152,2976,672],[1152,3008,672],[1120,3040,736],[1120,3072,736],[1120,3104,768],[1120,3136,768],[1120,3168,768],[1120,3200,768],[1120,3232,768],[1120,3264,768],[1120,3296,768],[1120,3328,736],[1120,3360,736],[1152,3392,672],[1152,3424,672],[1184,3456,608],[1216,3488,544],[1248,3520,480],[1312,3552,352],[1440,3584,160]]},{"k":"Ad1","p":[2364,1484],"look":[[2115,1444],[2083,1440]],"cam":[2318,1438,92,92],"path":"eyeTAd1","sight":[[2240,1152,224],[2176,1184,352],[2144,1216,416],[2112,1248,480],[2080,1280,544],[2048,1312,608],[2048,1344,608],[2048,1376,640],[2048,1408,640],[2048,1440,640],[2048,1472,640],[2048,1504,640],[2048,1536,640],[2048,1568,640],[2048,1600,608],[2048,1632,608],[2080,1664,544],[2112,1696,480],[2144,1728,416],[2176,1760,352],[2304,1792,160]],"up":[[2240,1088,224],[2176,1120,352],[2112,1152,480],[2080,1184,544],[2048,1216,608],[2016,1248,672],[2016,1280,672],[1984,1312,736],[1984,1344,736],[1984,1376,768],[1984,1408,768],[1984,1440,768],[1984,1472,768],[1984,1504,768],[1984,1536,768],[1984,1568,768],[1984,1600,736],[1984,1632,736],[2016,1664,672],[2016,1696,672],[2048,1728,608],[2080,1760,544],[2112,1792,480],[2176,1824,352],[2304,1856,160]]},{"k":"Ad2","p":[2436,2588],"look":[[2510,2297],[2284,2384]],"cam":[2390,2542,92,92],"path":"eyeTAd2","sight":[[2336,2240,224],[2272,2272,352],[2240,2304,416],[2208,2336,480],[2176,2368,544],[2144,2400,608],[2144,2432,608],[2144,2464,640],[2144,2496,640],[2144,2528,640],[2144,2560,640],[2144,2592,640],[2144,2624,640],[2144,2656,640],[2144,2688,608],[2144,2720,608],[2176,2752,544],[2208,2784,480],[2240,2816,416],[2272,2848,352],[2400,2880,160]],"up":[[2336,2176,224],[2272,2208,352],[2208,2240,480],[2176,2272,544],[2144,2304,608],[2112,2336,672],[2112,2368,672],[2080,2400,736],[2080,2432,736],[2080,2464,768],[2080,2496,768],[2080,2528,768],[2080,2560,768],[2080,2592,768],[2080,2624,768],[2080,2656,768],[2080,2688,736],[2080,2720,736],[2112,2752,672],[2112,2784,672],[2144,2816,608],[2176,2848,544],[2208,2880,480],[2272,2912,352],[2400,2944,160]]},{"k":"Ad3","p":[1356,2156],"look":[[1552,2298],[1488,2416]],"cam":[1310,2110,92,92],"path":"eyeTAd3","sight":[[1248,1824,224],[1184,1856,352],[1152,1888,416],[1120,1920,480],[1088,1952,544],[1056,1984,608],[1056,2016,608],[1056,2048,640],[1056,2080,640],[1056,2112,640],[1056,2144,640],[1056,2176,640],[1056,2208,640],[1056,2240,640],[1056,2272,608],[1056,2304,608],[1088,2336,544],[1120,2368,480],[1152,2400,416],[1184,2432,352],[1312,2464,160]],"up":[[1248,1760,224],[1184,1792,352],[1120,1824,480],[1088,1856,544],[1056,1888,608],[1024,1920,672],[1024,1952,672],[992,1984,736],[992,2016,736],[992,2048,768],[992,2080,768],[992,2112,768],[992,2144,768],[992,2176,768],[992,2208,768],[992,2240,768],[992,2272,736],[992,2304,736],[1024,2336,672],[1024,2368,672],[1056,2400,608],[1088,2432,544],[1120,2464,480],[1184,2496,352],[1312,2528,160]]},{"k":"Ad4","p":[1620,588],"look":[[1368,590],[1520,840]],"cam":[1574,542,92,92],"path":"eyeTAd4","sight":[[1504,256,224],[1440,288,352],[1408,320,416],[1376,352,480],[1344,384,544],[1312,416,608],[1312,448,608],[1312,480,640],[1312,512,640],[1312,544,640],[1312,576,640],[1312,608,640],[1312,640,640],[1312,672,640],[1312,704,608],[1312,736,608],[1344,768,544],[1376,800,480],[1408,832,416],[1440,864,352],[1568,896,160]],"up":[[1504,192,224],[1440,224,352],[1376,256,480],[1344,288,544],[1312,320,608],[1280,352,672],[1280,384,672],[1248,416,736],[1248,448,736],[1248,480,768],[1248,512,768],[1248,544,768],[1248,576,768],[1248,608,768],[1248,640,768],[1248,672,768],[1248,704,736],[1248,736,736],[1280,768,672],[1280,800,672],[1312,832,608],[1344,864,544],[1376,896,480],[1440,928,352],[1568,960,160]]},{"k":"Ad5","p":[3260,2524],"look":[[3291,2224],[3072,2371]],"cam":[3214,2478,92,92],"path":"eyeTAd5","sight":[[3136,2176,224],[3072,2208,352],[3040,2240,416],[3008,2272,480],[2976,2304,544],[2944,2336,608],[2944,2368,608],[2944,2400,640],[2944,2432,640],[2944,2464,640],[2944,2496,640],[2944,2528,640],[2944,2560,640],[2944,2592,640],[2944,2624,608],[2944,2656,608],[2976,2688,544],[3008,2720,480],[3040,2752,416],[3072,2784,352],[3200,2816,160]],"up":[[3136,2112,224],[3072,2144,352],[3008,2176,480],[2976,2208,544],[2944,2240,608],[2912,2272,672],[2912,2304,672],[2880,2336,736],[2880,2368,736],[2880,2400,768],[2880,2432,768],[2880,2464,768],[2880,2496,768],[2880,2528,768],[2880,2560,768],[2880,2592,768],[2880,2624,736],[2880,2656,736],[2912,2688,672],[2912,2720,672],[2944,2752,608],[2976,2784,544],[3008,2816,480],[3072,2848,352],[3200,2880,160]]},{"k":"Ad6","p":[1076,3812],"look":[[1133,3572],[1237,3601]],"cam":[1030,3766,92,92],"path":"eyeTAd6","sight":[[960,3488,224],[896,3520,352],[864,3552,416],[832,3584,480],[800,3616,544],[768,3648,608],[768,3680,608],[768,3712,640],[768,3744,640],[768,3776,640],[768,3808,640],[768,3840,640],[768,3872,640],[768,3904,640],[768,3936,608],[768,3968,608],[800,4000,544],[832,4032,480],[864,4064,416]],"up":[[960,3424,224],[896,3456,352],[832,3488,480],[800,3520,544],[768,3552,608],[736,3584,672],[736,3616,672],[704,3648,736],[704,3680,736],[704,3712,768],[704,3744,768],[704,3776,768],[704,3808,768],[704,3840,768],[704,3872,768],[704,3904,768],[704,3936,736],[704,3968,736],[736,4000,672],[736,4032,672],[768,4064,608]]}],"MT":[{"k":"M1","n":[2944,272],"gas":[2720,288],"cam":[2592,0,576,608],"which":1,"stages":[{"label":"입구","b":[["N",90,7],["P",84,14],["P",86,14],["P",88,14],["P",90,14],["P",92,14]],"u":[],"gas":true,"base":false,"path":"M1single6T0","patch":[2796,76,328,200]},{"label":"드랍 대비","b":[["N",90,7],["P",84,14],["P",86,14],["P",88,14],["P",90,14],["P",92,14],["P",94,5],["C",89,4]],"u":[],"gas":true,"base":true,"path":"M1single6T1"}]},{"k":"M5","n":[3808,2960],"gas":[3808,2784],"cam":[3360,2688,736,512],"which":1,"stages":[{"label":"입구","b":[["N",117,91],["P",108,88],["P",108,90],["P",108,92],["P",108,94]],"u":[],"gas":true,"base":false,"path":"M5single6T0","patch":[3788,2892,232,264]},{"label":"드랍 대비","b":[["N",117,91],["P",108,88],["P",108,90],["P",108,92],["P",108,94],["P",120,95],["C",122,92]],"u":[],"gas":true,"base":true,"path":"M5single6T1"}]},{"k":"M7","n":[1152,3824],"gas":[1376,3808],"cam":[896,3520,576,576],"which":1,"stages":[{"label":"입구","b":[["N",34,118],["P",34,113],["P",36,113],["P",38,113],["P",40,113]],"u":[],"gas":true,"base":false,"path":"M7single6T0","patch":[972,3820,328,168]},{"label":"드랍 대비","b":[["N",34,118],["P",34,113],["P",36,113],["P",38,113],["P",40,113],["P",32,121],["C",37,121]],"u":[],"gas":true,"base":true,"path":"M7single6T1"}]},{"k":"M11","n":[288,1168],"gas":[288,1344],"cam":[0,928,736,512],"which":1,"stages":[{"label":"입구","b":[["N",7,35],["P",18,33],["P",18,35],["P",18,37],["P",18,39]],"u":[],"gas":true,"base":false,"path":"M11single6T0","patch":[108,972,200,264]},{"label":"드랍 대비","b":[["N",7,35],["P",18,33],["P",18,35],["P",18,37],["P",18,39],["P",6,32],["C",5,35]],"u":[],"gas":true,"base":true,"path":"M11single6T1"}]},{"k":"M12x","n":[1792,240],"gas":[1568,224],"cam":[1472,0,576,576],"which":1,"stages":[{"label":"입구","b":[["N",54,6],["P",50,11],["P",52,12],["P",54,13]],"u":[],"gas":true,"base":false,"path":"M12xsingle6T0","patch":[1644,44,360,232]},{"label":"드랍 대비","b":[["N",54,6],["P",50,11],["P",52,12],["P",54,13],["P",59,5],["C",53,3]],"u":[],"gas":true,"base":true,"path":"M12xsingle6T1"}]},{"k":"M3x","n":[3840,1744],"gas":[3840,1568],"cam":[3424,1440,672,480],"which":1,"stages":[{"label":"입구","b":[["N",118,53],["P",110,53],["P",112,52],["P",114,51]],"u":[],"gas":true,"base":false,"path":"M3xsingle6T0","patch":[3820,1580,168,168]},{"label":"드랍 대비","b":[["N",118,53],["P",110,53],["P",112,52],["P",114,51],["C",121,51]],"u":[],"gas":true,"base":true,"path":"M3xsingle6T1"}]},{"k":"M6x","n":[2304,3856],"gas":[2528,3872],"cam":[2048,3520,576,576],"which":1,"stages":[{"label":"입구","b":[["N",70,119],["P",72,113],["P",74,114],["P",76,115]],"u":[],"gas":true,"base":false,"path":"M6xsingle6T0","patch":[2092,3820,360,232]},{"label":"드랍 대비","b":[["N",70,119],["P",72,113],["P",74,114],["P",76,115],["P",67,121],["C",73,123]],"u":[],"gas":true,"base":true,"path":"M6xsingle6T1"}]},{"k":"M9x","n":[256,2352],"gas":[256,2528],"cam":[0,2144,672,480],"which":1,"stages":[{"label":"입구","b":[["N",6,72],["P",12,75],["P",14,74],["P",16,73]],"u":[],"gas":true,"base":false,"path":"M9xsingle6T0","patch":[108,2348,168,168]},{"label":"드랍 대비","b":[["N",6,72],["P",12,75],["P",14,74],["P",16,73],["C",5,75]],"u":[],"gas":true,"base":true,"path":"M9xsingle6T1"}]},{"k":"M11b","n":[288,272],"gas":[288,96],"cam":[0,0,576,512],"which":0,"stages":[{"label":"드랍 대비","b":[["N",7,7],["P",5,5],["C",5,8]],"u":[],"gas":true,"base":true,"path":"M11bsingle6T0"}]},{"k":"M1b","n":[3808,272],"gas":[3808,96],"cam":[3520,0,576,512],"which":0,"stages":[{"label":"드랍 대비","b":[["N",117,7],["P",119,11],["C",121,8]],"u":[],"gas":true,"base":true,"path":"M1bsingle6T0"}]},{"k":"M7b","n":[288,3792],"gas":[288,3616],"cam":[0,3520,576,512],"which":0,"stages":[{"label":"드랍 대비","b":[["N",7,117],["P",5,115],["C",5,118]],"u":[],"gas":true,"base":true,"path":"M7bsingle6T0"}]},{"k":"M5b","n":[3808,3824],"gas":[3808,3648],"cam":[3520,3552,576,512],"which":0,"stages":[{"label":"드랍 대비","b":[["N",117,118],["P",119,122],["C",121,118]],"u":[],"gas":true,"base":true,"path":"M5bsingle6T0"}]}],"obsMT":[{"k":"M1","p":[2564,548],"look":[[2809,647],[2650,796]],"cam":[2518,502,92,92],"path":"eyeTM1","sight":[[2464,224,224],[2400,256,352],[2368,288,416],[2336,320,480],[2304,352,544],[2272,384,608],[2272,416,608],[2272,448,640],[2272,480,640],[2272,512,640],[2272,544,640],[2272,576,640],[2272,608,640],[2272,640,640],[2272,672,608],[2272,704,608],[2304,736,544],[2336,768,480],[2368,800,416],[2400,832,352],[2528,864,160]],"up":[[2464,160,224],[2400,192,352],[2336,224,480],[2304,256,544],[2272,288,608],[2240,320,672],[2240,352,672],[2208,384,736],[2208,416,736],[2208,448,768],[2208,480,768],[2208,512,768],[2208,544,768],[2208,576,768],[2208,608,768],[2208,640,768],[2208,672,736],[2208,704,736],[2240,736,672],[2240,768,672],[2272,800,608],[2304,832,544],[2336,864,480],[2400,896,352],[2528,928,160]]},{"k":"M5","p":[3540,2636],"look":[[3325,2879],[3254,2621]],"cam":[3494,2590,92,92],"path":"eyeTM5","sight":[[3424,2304,224],[3360,2336,352],[3328,2368,416],[3296,2400,480],[3264,2432,544],[3232,2464,608],[3232,2496,608],[3232,2528,640],[3232,2560,640],[3232,2592,640],[3232,2624,640],[3232,2656,640],[3232,2688,640],[3232,2720,640],[3232,2752,608],[3232,2784,608],[3264,2816,544],[3296,2848,480],[3328,2880,416],[3360,2912,352],[3488,2944,160]],"up":[[3424,2240,224],[3360,2272,352],[3296,2304,480],[3264,2336,544],[3232,2368,608],[3200,2400,672],[3200,2432,672],[3168,2464,736],[3168,2496,736],[3168,2528,768],[3168,2560,768],[3168,2592,768],[3168,2624,768],[3168,2656,768],[3168,2688,768],[3168,2720,768],[3168,2752,736],[3168,2784,736],[3200,2816,672],[3200,2848,672],[3232,2880,608],[3264,2912,544],[3296,2944,480],[3360,2976,352],[3488,3008,160]]},{"k":"M7","p":[1500,3636],"look":[[1297,3478],[1431,3353]],"cam":[1454,3590,92,92],"path":"eyeTM7","sight":[[1376,3296,224],[1312,3328,352],[1280,3360,416],[1248,3392,480],[1216,3424,544],[1184,3456,608],[1184,3488,608],[1184,3520,640],[1184,3552,640],[1184,3584,640],[1184,3616,640],[1184,3648,640],[1184,3680,640],[1184,3712,640],[1184,3744,608],[1184,3776,608],[1216,3808,544],[1248,3840,480],[1280,3872,416],[1312,3904,352],[1440,3936,160]],"up":[[1376,3232,224],[1312,3264,352],[1248,3296,480],[1216,3328,544],[1184,3360,608],[1152,3392,672],[1152,3424,672],[1120,3456,736],[1120,3488,736],[1120,3520,768],[1120,3552,768],[1120,3584,768],[1120,3616,768],[1120,3648,768],[1120,3680,768],[1120,3712,768],[1120,3744,736],[1120,3776,736],[1152,3808,672],[1152,3840,672],[1184,3872,608],[1216,3904,544],[1248,3936,480],[1312,3968,352],[1440,4000,160]]},{"k":"M11","p":[524,1428],"look":[[731,1194],[778,1452]],"cam":[478,1382,92,92],"path":"eyeTM11","sight":[[416,1088,224],[352,1120,352],[320,1152,416],[288,1184,480],[256,1216,544],[224,1248,608],[224,1280,608],[224,1312,640],[224,1344,640],[224,1376,640],[224,1408,640],[224,1440,640],[224,1472,640],[224,1504,640],[224,1536,608],[224,1568,608],[256,1600,544],[288,1632,480],[320,1664,416],[352,1696,352],[480,1728,160]],"up":[[416,1024,224],[352,1056,352],[288,1088,480],[256,1120,544],[224,1152,608],[192,1184,672],[192,1216,672],[160,1248,736],[160,1280,736],[160,1312,768],[160,1344,768],[160,1376,768],[160,1408,768],[160,1440,768],[160,1472,768],[160,1504,768],[160,1536,736],[160,1568,736],[192,1600,672],[192,1632,672],[224,1664,608],[256,1696,544],[288,1728,480],[352,1760,352],[480,1792,160]]},{"k":"Md1","p":[2692,1420],"look":[[2960,1500],[2896,1268]],"cam":[2646,1374,92,92],"path":"eyeTMd1","sight":[[2592,1088,224],[2528,1120,352],[2496,1152,416],[2464,1184,480],[2432,1216,544],[2400,1248,608],[2400,1280,608],[2400,1312,640],[2400,1344,640],[2400,1376,640],[2400,1408,640],[2400,1440,640],[2400,1472,640],[2400,1504,640],[2400,1536,608],[2400,1568,608],[2432,1600,544],[2464,1632,480],[2496,1664,416],[2528,1696,352],[2656,1728,160]],"up":[[2592,1024,224],[2528,1056,352],[2464,1088,480],[2432,1120,544],[2400,1152,608],[2368,1184,672],[2368,1216,672],[2336,1248,736],[2336,1280,736],[2336,1312,768],[2336,1344,768],[2336,1376,768],[2336,1408,768],[2336,1440,768],[2336,1472,768],[2336,1504,768],[2336,1536,736],[2336,1568,736],[2368,1600,672],[2368,1632,672],[2400,1664,608],[2432,1696,544],[2464,1728,480],[2528,1760,352],[2656,1792,160]]},{"k":"Md2","p":[2916,2068],"look":[[3126,1880],[3208,2112]],"cam":[2870,2022,92,92],"path":"eyeTMd2","sight":[[2816,1728,224],[2752,1760,352],[2720,1792,416],[2688,1824,480],[2656,1856,544],[2624,1888,608],[2624,1920,608],[2624,1952,640],[2624,1984,640],[2624,2016,640],[2624,2048,640],[2624,2080,640],[2624,2112,640],[2624,2144,640],[2624,2176,608],[2624,2208,608],[2656,2240,544],[2688,2272,480],[2720,2304,416],[2752,2336,352],[2880,2368,160]],"up":[[2816,1664,224],[2752,1696,352],[2688,1728,480],[2656,1760,544],[2624,1792,608],[2592,1824,672],[2592,1856,672],[2560,1888,736],[2560,1920,736],[2560,1952,768],[2560,1984,768],[2560,2016,768],[2560,2048,768],[2560,2080,768],[2560,2112,768],[2560,2144,768],[2560,2176,736],[2560,2208,736],[2592,2240,672],[2592,2272,672],[2624,2304,608],[2656,2336,544],[2688,2368,480],[2752,2400,352],[2880,2432,160]]},{"k":"Md4","p":[580,1764],"look":[[780,1617],[843,1853]],"cam":[534,1718,92,92],"path":"eyeTMd4","sight":[[480,1440,224],[416,1472,352],[384,1504,416],[352,1536,480],[320,1568,544],[288,1600,608],[288,1632,608],[288,1664,640],[288,1696,640],[288,1728,640],[288,1760,640],[288,1792,640],[288,1824,640],[288,1856,640],[288,1888,608],[288,1920,608],[320,1952,544],[352,1984,480],[384,2016,416],[416,2048,352],[544,2080,160]],"up":[[480,1376,224],[416,1408,352],[352,1440,480],[320,1472,544],[288,1504,608],[256,1536,672],[256,1568,672],[224,1600,736],[224,1632,736],[224,1664,768],[224,1696,768],[224,1728,768],[224,1760,768],[224,1792,768],[224,1824,768],[224,1856,768],[224,1888,736],[224,1920,736],[256,1952,672],[256,1984,672],[288,2016,608],[320,2048,544],[352,2080,480],[416,2112,352],[544,2144,160]]},{"k":"Md5","p":[2084,1148],"look":[[2228,936],[1961,921]],"cam":[2038,1102,92,92],"path":"eyeTMd5","sight":[[1984,800,224],[1920,832,352],[1888,864,416],[1856,896,480],[1824,928,544],[1792,960,608],[1792,992,608],[1792,1024,640],[1792,1056,640],[1792,1088,640],[1792,1120,640],[1792,1152,640],[1792,1184,640],[1792,1216,640],[1792,1248,608],[1792,1280,608],[1824,1312,544],[1856,1344,480],[1888,1376,416],[1920,1408,352],[2048,1440,160]],"up":[[1984,736,224],[1920,768,352],[1856,800,480],[1824,832,544],[1792,864,608],[1760,896,672],[1760,928,672],[1728,960,736],[1728,992,736],[1728,1024,768],[1728,1056,768],[1728,1088,768],[1728,1120,768],[1728,1152,768],[1728,1184,768],[1728,1216,768],[1728,1248,736],[1728,1280,736],[1760,1312,672],[1760,1344,672],[1792,1376,608],[1824,1408,544],[1856,1440,480],[1920,1472,352],[2048,1504,160]]},{"k":"Md6","p":[2068,2908],"look":[[2119,2662],[2311,2854]],"cam":[2022,2862,92,92],"path":"eyeTMd6","sight":[[1952,2560,224],[1888,2592,352],[1856,2624,416],[1824,2656,480],[1792,2688,544],[1760,2720,608],[1760,2752,608],[1760,2784,640],[1760,2816,640],[1760,2848,640],[1760,2880,640],[1760,2912,640],[1760,2944,640],[1760,2976,640],[1760,3008,608],[1760,3040,608],[1792,3072,544],[1824,3104,480],[1856,3136,416],[1888,3168,352],[2016,3200,160]],"up":[[1952,2496,224],[1888,2528,352],[1824,2560,480],[1792,2592,544],[1760,2624,608],[1728,2656,672],[1728,2688,672],[1696,2720,736],[1696,2752,736],[1696,2784,768],[1696,2816,768],[1696,2848,768],[1696,2880,768],[1696,2912,768],[1696,2944,768],[1696,2976,768],[1696,3008,736],[1696,3040,736],[1728,3072,672],[1728,3104,672],[1760,3136,608],[1792,3168,544],[1824,3200,480],[1888,3232,352],[2016,3264,160]]},{"k":"Md7","p":[3484,1092],"look":[[3205,1093],[3319,1293]],"cam":[3438,1046,92,92],"path":"eyeTMd7","sight":[[3360,768,224],[3296,800,352],[3264,832,416],[3232,864,480],[3200,896,544],[3168,928,608],[3168,960,608],[3168,992,640],[3168,1024,640],[3168,1056,640],[3168,1088,640],[3168,1120,640],[3168,1152,640],[3168,1184,640],[3168,1216,608],[3168,1248,608],[3200,1280,544],[3232,1312,480],[3264,1344,416],[3296,1376,352],[3424,1408,160]],"up":[[3360,704,224],[3296,736,352],[3232,768,480],[3200,800,544],[3168,832,608],[3136,864,672],[3136,896,672],[3104,928,736],[3104,960,736],[3104,992,768],[3104,1024,768],[3104,1056,768],[3104,1088,768],[3104,1120,768],[3104,1152,768],[3104,1184,768],[3104,1216,736],[3104,1248,736],[3136,1280,672],[3136,1312,672],[3168,1344,608],[3200,1376,544],[3232,1408,480],[3296,1440,352],[3424,1472,160]]},{"k":"Md8","p":[3124,3356],"look":[[3090,3094],[2924,3158]],"cam":[3078,3310,92,92],"path":"eyeTMd8","sight":[[3008,3008,224],[2944,3040,352],[2912,3072,416],[2880,3104,480],[2848,3136,544],[2816,3168,608],[2816,3200,608],[2816,3232,640],[2816,3264,640],[2816,3296,640],[2816,3328,640],[2816,3360,640],[2816,3392,640],[2816,3424,640],[2816,3456,608],[2816,3488,608],[2848,3520,544],[2880,3552,480],[2912,3584,416],[2944,3616,352],[3072,3648,160]],"up":[[3008,2944,224],[2944,2976,352],[2880,3008,480],[2848,3040,544],[2816,3072,608],[2784,3104,672],[2784,3136,672],[2752,3168,736],[2752,3200,736],[2752,3232,768],[2752,3264,768],[2752,3296,768],[2752,3328,768],[2752,3360,768],[2752,3392,768],[2752,3424,768],[2752,3456,736],[2752,3488,736],[2784,3520,672],[2784,3552,672],[2816,3584,608],[2848,3616,544],[2880,3648,480],[2944,3680,352],[3072,3712,160]]},{"k":"Md9","p":[676,3172],"look":[[950,3118],[810,2960]],"cam":[630,3126,92,92],"path":"eyeTMd9","sight":[[576,2848,224],[512,2880,352],[480,2912,416],[448,2944,480],[416,2976,544],[384,3008,608],[384,3040,608],[384,3072,640],[384,3104,640],[384,3136,640],[384,3168,640],[384,3200,640],[384,3232,640],[384,3264,640],[384,3296,608],[384,3328,608],[416,3360,544],[448,3392,480],[480,3424,416],[512,3456,352],[640,3488,160]],"up":[[576,2784,224],[512,2816,352],[448,2848,480],[416,2880,544],[384,2912,608],[352,2944,672],[352,2976,672],[320,3008,736],[320,3040,736],[320,3072,768],[320,3104,768],[320,3136,768],[320,3168,768],[320,3200,768],[320,3232,768],[320,3264,768],[320,3296,736],[320,3328,736],[352,3360,672],[352,3392,672],[384,3424,608],[416,3456,544],[448,3488,480],[512,3520,352],[640,3552,160]]},{"k":"Md10","p":[972,716],"look":[[990,979],[1201,876]],"cam":[926,670,92,92],"path":"eyeTMd10","sight":[[864,384,224],[800,416,352],[768,448,416],[736,480,480],[704,512,544],[672,544,608],[672,576,608],[672,608,640],[672,640,640],[672,672,640],[672,704,640],[672,736,640],[672,768,640],[672,800,640],[672,832,608],[672,864,608],[704,896,544],[736,928,480],[768,960,416],[800,992,352],[928,1024,160]],"up":[[864,320,224],[800,352,352],[736,384,480],[704,416,544],[672,448,608],[640,480,672],[640,512,672],[608,544,736],[608,576,736],[608,608,768],[608,640,768],[608,672,768],[608,704,768],[608,736,768],[608,768,768],[608,800,768],[608,832,736],[608,864,736],[640,896,672],[640,928,672],[672,960,608],[704,992,544],[736,1024,480],[800,1056,352],[928,1088,160]]},{"k":"Md11","p":[2652,2620],"look":[[2907,2516],[2716,2275]],"cam":[2606,2574,92,92],"path":"eyeTMd11","sight":[[2528,2272,224],[2464,2304,352],[2432,2336,416],[2400,2368,480],[2368,2400,544],[2336,2432,608],[2336,2464,608],[2336,2496,640],[2336,2528,640],[2336,2560,640],[2336,2592,640],[2336,2624,640],[2336,2656,640],[2336,2688,640],[2336,2720,608],[2336,2752,608],[2368,2784,544],[2400,2816,480],[2432,2848,416],[2464,2880,352],[2592,2912,160]],"up":[[2528,2208,224],[2464,2240,352],[2400,2272,480],[2368,2304,544],[2336,2336,608],[2304,2368,672],[2304,2400,672],[2272,2432,736],[2272,2464,736],[2272,2496,768],[2272,2528,768],[2272,2560,768],[2272,2592,768],[2272,2624,768],[2272,2656,768],[2272,2688,768],[2272,2720,736],[2272,2752,736],[2304,2784,672],[2304,2816,672],[2336,2848,608],[2368,2880,544],[2400,2912,480],[2464,2944,352],[2592,2976,160]]},{"k":"Md12","p":[1444,1484],"look":[[1369,1264],[1586,1240]],"cam":[1398,1438,92,92],"path":"eyeTMd12","sight":[[1344,1152,224],[1280,1184,352],[1248,1216,416],[1216,1248,480],[1184,1280,544],[1152,1312,608],[1152,1344,608],[1152,1376,640],[1152,1408,640],[1152,1440,640],[1152,1472,640],[1152,1504,640],[1152,1536,640],[1152,1568,640],[1152,1600,608],[1152,1632,608],[1184,1664,544],[1216,1696,480],[1248,1728,416],[1280,1760,352],[1408,1792,160]],"up":[[1344,1088,224],[1280,1120,352],[1216,1152,480],[1184,1184,544],[1152,1216,608],[1120,1248,672],[1120,1280,672],[1088,1312,736],[1088,1344,736],[1088,1376,768],[1088,1408,768],[1088,1440,768],[1088,1472,768],[1088,1504,768],[1088,1536,768],[1088,1568,768],[1088,1600,736],[1088,1632,736],[1120,1664,672],[1120,1696,672],[1152,1728,608],[1184,1760,544],[1216,1792,480],[1280,1824,352],[1408,1856,160]]}],"src":{},"files":{"A10xsingle6T0":"A10xsingle6T0-a8973d2fe6.png","A10xsingle6Z0":"A10xsingle6Z0-542593df8c.png","A10xsingle6Z1":"A10xsingle6Z1-b3aad8610d.png","A12csingle6T0":"A12csingle6T0-c608c104ca.png","A12csingle6Z0":"A12csingle6Z0-46937ff609.png","A12csingle6Z1":"A12csingle6Z1-a06037e98f.png","A12single6T0":"A12single6T0-4b318dca29.png","A12single6Z0":"A12single6Z0-b6525a44b3.png","A1gsingle6T0":"A1gsingle6T0-6502f4ea17.png","A1gsingle6Z0":"A1gsingle6Z0-198d4fe333.png","A1gsingle6Z1":"A1gsingle6Z1-cc413fae25.png","A2xsingle6T0":"A2xsingle6T0-e55eeeb8d3.png","A2xsingle6Z0":"A2xsingle6Z0-c656693d6b.png","A2xsingle6Z1":"A2xsingle6Z1-0bd5c21876.png","A4csingle6Z0":"A4csingle6Z0-406e545a59.png","A4csingle6Z1":"A4csingle6Z1-5fa52df619.png","A5gsingle6T0":"A5gsingle6T0-100a5f4f9b.png","A5gsingle6Z0":"A5gsingle6Z0-29541031ed.png","A5gsingle6Z1":"A5gsingle6Z1-e9c45d3f43.png","A5single6T0":"A5single6T0-bd9acaa53f.png","A5single6Z0":"A5single6Z0-76c5d726e7.png","A6xsingle6T0":"A6xsingle6T0-a221312d8c.png","A6xsingle6Z0":"A6xsingle6Z0-592ecce778.png","A6xsingle6Z1":"A6xsingle6Z1-46b42d9cb3.png","A8csingle6T0":"A8csingle6T0-cc5dd33e46.png","A8csingle6Z0":"A8csingle6Z0-a13701f0c1.png","A8csingle6Z1":"A8csingle6Z1-331043e075.png","A8single6T0":"A8single6T0-24919ce242.png","A8single6Z0":"A8single6Z0-cce95db35c.png","A9gsingle6T0":"A9gsingle6T0-c06e0b2c85.png","A9gsingle6Z0":"A9gsingle6Z0-a4e9c6cdec.png","A9gsingle6Z1":"A9gsingle6Z1-49bffd92ed.png","M11single6T0":"M11single6T0-9bbc24fe4a.png","M11single6Z0":"M11single6Z0-b5167c8bb0.png","M12xsingle6T0":"M12xsingle6T0-d2bfb52855.png","M12xsingle6Z0":"M12xsingle6Z0-d2f51d0b34.png","M12xsingle6Z1":"M12xsingle6Z1-418c02ddcd.png","M1single6T0":"M1single6T0-9a161bad57.png","M1single6Z0":"M1single6Z0-e0b4629af5.png","M3xsingle6T0":"M3xsingle6T0-7809b01b94.png","M3xsingle6Z0":"M3xsingle6Z0-978f1ec57b.png","M3xsingle6Z1":"M3xsingle6Z1-4b86273c5e.png","M5single6T0":"M5single6T0-f71b760539.png","M5single6Z0":"M5single6Z0-a4a40034a2.png","M6xsingle6T0":"M6xsingle6T0-ccf6a51f0f.png","M6xsingle6Z0":"M6xsingle6Z0-ac22baa678.png","M6xsingle6Z1":"M6xsingle6Z1-f6a7a67dcf.png","M7single6T0":"M7single6T0-689b72deac.png","M7single6Z0":"M7single6Z0-b6a98b9666.png","M9xsingle6T0":"M9xsingle6T0-1ba87edae3.png","M9xsingle6Z0":"M9xsingle6Z0-d7dc1e798c.png","M9xsingle6Z1":"M9xsingle6Z1-6565ca33c9.png","eyeTA12":"eyeTA12-77a7b17bf7.png","eyeTA5":"eyeTA5-f06ea7f96f.png","eyeTA8":"eyeTA8-aec7911ffc.png","eyeTAd1":"eyeTAd1-47c65f60e8.png","eyeTAd2":"eyeTAd2-61b51802f5.png","eyeTAd3":"eyeTAd3-c13ecd4dca.png","eyeTAd4":"eyeTAd4-7260355b64.png","eyeTAd5":"eyeTAd5-71dcb4cbac.png","eyeTAd6":"eyeTAd6-b5973e6eda.png","eyeTM1":"eyeTM1-4bf258cc3a.png","eyeTM11":"eyeTM11-f7c1914318.png","eyeTM5":"eyeTM5-e4efc57518.png","eyeTM7":"eyeTM7-5d54d8164b.png","eyeTMd1":"eyeTMd1-369553459c.png","eyeTMd10":"eyeTMd10-28bd830fb1.png","eyeTMd11":"eyeTMd11-c92559571e.png","eyeTMd12":"eyeTMd12-a69e4dc169.png","eyeTMd2":"eyeTMd2-9fd6b680ae.png","eyeTMd4":"eyeTMd4-fcbc7d66f9.png","eyeTMd5":"eyeTMd5-51f87782c0.png","eyeTMd6":"eyeTMd6-f6fb340c19.png","eyeTMd7":"eyeTMd7-390bf3cd9e.png","eyeTMd8":"eyeTMd8-da8d9575b1.png","eyeTMd9":"eyeTMd9-6a7cb31bf9.png","eyeZA12":"eyeZA12-77a7b17bf7.png","eyeZA5":"eyeZA5-f06ea7f96f.png","eyeZA8":"eyeZA8-aec7911ffc.png","eyeZAd1":"eyeZAd1-47c65f60e8.png","eyeZAd2":"eyeZAd2-61b51802f5.png","eyeZAd3":"eyeZAd3-c13ecd4dca.png","eyeZAd4":"eyeZAd4-7260355b64.png","eyeZAd5":"eyeZAd5-71dcb4cbac.png","eyeZAd6":"eyeZAd6-b5973e6eda.png","eyeZM1":"eyeZM1-4bf258cc3a.png","eyeZM11":"eyeZM11-f7c1914318.png","eyeZM5":"eyeZM5-e4efc57518.png","eyeZM7":"eyeZM7-5d54d8164b.png","eyeZMd1":"eyeZMd1-369553459c.png","eyeZMd10":"eyeZMd10-28bd830fb1.png","eyeZMd11":"eyeZMd11-c92559571e.png","eyeZMd12":"eyeZMd12-a69e4dc169.png","eyeZMd2":"eyeZMd2-9fd6b680ae.png","eyeZMd4":"eyeZMd4-fcbc7d66f9.png","eyeZMd5":"eyeZMd5-51f87782c0.png","eyeZMd6":"eyeZMd6-f6fb340c19.png","eyeZMd7":"eyeZMd7-390bf3cd9e.png","eyeZMd8":"eyeZMd8-da8d9575b1.png","eyeZMd9":"eyeZMd9-6a7cb31bf9.png","storm9A10xs1f22":"storm9A10xs1f22-7ac4f2e4e1.png","storm9A10xs2f19":"storm9A10xs2f19-d2be787dfb.png","storm9A12cs1f20":"storm9A12cs1f20-e6cf1f9df7.png","storm9A12cs2f26":"storm9A12cs2f26-07a8381076.png","storm9A12s1f26":"storm9A12s1f26-2b0a210fe3.png","storm9A1gs1f20":"storm9A1gs1f20-5dade74d92.png","storm9A1gs2f21":"storm9A1gs2f21-723a0b1e1b.png","storm9A2xs1f17":"storm9A2xs1f17-9ebadfa37b.png","storm9A2xs2f16":"storm9A2xs2f16-64da3148a5.png","storm9A4cs1f20":"storm9A4cs1f20-05acf8b73d.png","storm9A4cs2f20":"storm9A4cs2f20-f760e81777.png","storm9A5gs1f22":"storm9A5gs1f22-185746cee9.png","storm9A5gs2f21":"storm9A5gs2f21-c0ef5d4aa2.png","storm9A5s1f20":"storm9A5s1f20-4eca7cb43e.png","storm9A6xs1f21":"storm9A6xs1f21-982a1f256a.png","storm9A6xs2f19":"storm9A6xs2f19-862360e23a.png","storm9A8cs1f20":"storm9A8cs1f20-2d933ac982.png","storm9A8cs2f20":"storm9A8cs2f20-f6da7abac5.png","storm9A8s1f22":"storm9A8s1f22-00058b2255.png","storm9A9gs1f20":"storm9A9gs1f20-077fcb338f.png","storm9A9gs2f21":"storm9A9gs2f21-85b0c688f2.png","storm9M11s1f22":"storm9M11s1f22-56cac231ff.png","storm9M12xs1f21":"storm9M12xs1f21-620d41666b.png","storm9M12xs2f20":"storm9M12xs2f20-7049b9b513.png","storm9M1s1f22":"storm9M1s1f22-d65f5b48b5.png","storm9M3xs1f22":"storm9M3xs1f22-0674ba91eb.png","storm9M3xs2f21":"storm9M3xs2f21-c2ef5ebe43.png","storm9M5s1f21":"storm9M5s1f21-6936a30706.png","storm9M6xs1f20":"storm9M6xs1f20-d43f44d816.png","storm9M6xs2f22":"storm9M6xs2f22-41a2319059.png","storm9M7s1f19":"storm9M7s1f19-c791e892d5.png","storm9M9xs1f21":"storm9M9xs1f21-c5b6b45186.png","storm9M9xs2f21":"storm9M9xs2f21-c5b6b45186.png","world6AT":"world6AT-9445b42f61.png","world6AZ":"world6AZ-dbecb122a8.png","world6MT":"world6MT-bc62730fa7.png","world6MZ":"world6MZ-4d5f6c26b2.png"},"previews":{"world6AT":"world6AT-9e879509af.webp","world6AZ":"world6AZ-62b2ba6938.webp","world6MT":"world6MT-33f99e73b4.webp","world6MZ":"world6MZ-54beec51e1.webp"}}</script>
+<script>'use strict';
+const $=s=>document.getElementById(s),root=$('stage'),paper=$('paper'),world=$('world'),frame=$('frame'),cast=$('cast'),pins=$('pins'),info=$('info'),mini=$('minimap'),AS=JSON.parse($('DATA').textContent);
+$('DATA').remove();
+const pendingPhotos=new Map(),localPhotos=new Map();
+function renderPhoto(el,name){
+ if(!AS.src[name]){el.src='map/'+AS.files[name];return}
+ const asset=localPhotos.get(name);
+ if(!asset){
+   if(!pendingPhotos.has(name))pendingPhotos.set(name,new Set());
+   pendingPhotos.get(name).add(el);el.removeAttribute('src');return;
+ }
+ el.src='data:image/png;base64,'+asset;
+}
+function photoReady(name){
+ const dataNode=$(AS.src[name]);
+ localPhotos.set(name,dataNode.textContent);dataNode.remove();
+ document.currentScript?.remove();
+ for(const el of pendingPhotos.get(name)||[]){
+  if(el.dataset.name===name&&el.isConnected)renderPhoto(el,name);
+ }
+ pendingPhotos.delete(name);
+}
+
+const CAT={n:'앞마당',x:'삼룡이',g:'외곽 가스',c:'중앙',b:'본진'};
+const LOC={A12:'12시',A5:'4시',A8:'8시',A2x:'1시',A6x:'6시',A10x:'10시',A1g:'1시',A5g:'5시',A9g:'9시',A12c:'12시',A4c:'4시',A8c:'8시',M1:'1시',M5:'5시',M7:'7시',M11:'11시',M12x:'12시',M3x:'3시',M6x:'6시',M9x:'9시',A12b:'12시',A4b:'4시',A8b:'8시',M11b:'11시',M1b:'1시',M5b:'5시',M7b:'7시'};
+
+const byCat=k=>/[xbcg]$/.test(k)?k.slice(-1):'n';
+const title=k=>byCat(k)==='c'?'중앙 '+LOC[k]:LOC[k]+' '+CAT[byCat(k)];
+const unitName={64:'프로브',65:'질럿',66:'드라군',67:'하템'};
+const model={m:'A',r:'Z',key:null,idx:0,marks:true,ranges:false,eye:null,caster:0};
+let W=1,H=1,x=2048,y=2048,z=1,min=.12,topZ=4.5,snap='home',af=0,pending=0,lastStamp=0,mobile=false;
+let records=Object.create(null),all=[],dots=[],buttons=[],eyes=[],eyeButtons=[],layoutKey='',loading=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pxy=(xx,yy)=>[W/2+(xx-x)*z,H/2+(yy-y)*z],globalXY=(u,v)=>[x+(u-W/2)/z,y+(v-H/2)/z];
+const site=()=>records[model.key],phase=()=>site()?.stages[model.idx],eye=k=>eyes.find(o=>o.k===k);
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const siteAt=(a,b)=>all.reduce((best,r)=>{const [u,v,w,h]=r.cam,d=Math.hypot((a-u-w/2)/(w/2),(b-v-h/2)/(h/2));return !best||d<best.d?{d,r}:best},null);
+function setPic(el,key){
+ if(!key){el.hidden=true;delete el.dataset.name;return}
+ if(el.dataset.name!==key){el.dataset.name=key;renderPhoto(el,key)}
+ el.hidden=false
+}
+function box(el,[l,t,w,h]){el.style.cssText='left:'+l+'px;top:'+t+'px;width:'+w+'px;height:'+h+'px'}
+function camera(r){
+ let [u,v,w,h]=r.cam;
+ let p=eye(r.k);
+ if(p){
+  const [a,b]=p.p;let x1=Math.min(u,a-82),y1=Math.min(v,b-82);
+  w=Math.max(u+w,a+82)-x1;h=Math.max(v+h,b+82)-y1;u=x1;v=y1
+ }
+ const top=mobile?52:38,bot=mobile?48:41;
+ let scale=Math.min((W-(mobile?16:46))/w,(H-top-bot)/h,2.15);
+ return [u+w/2,v+h/2+(bot-top)*.5/scale,Math.max(min*1.15,scale)];
+}
+function eyeView(o){return [o.p[0],o.p[1],cl(Math.min(W-24,H-118)/848,min*1.6,1.8)]}
+function changeZoom(cx,cy,scale,animated=false,follow='manual'){
+ cancelAnimationFrame(af);snap=follow;scale=cl(scale,min,topZ);
+ if(scale<=min*1.01){cx=cy=2048;scale=min}
+ else{cx=cl(cx,0,4096);cy=cl(cy,0,4096)}
+ if(!animated||reduce){x=cx;y=cy;z=scale;draw();return}
+ const [x0,y0,z0]=[x,y,z],start=performance.now();
+ function step(ts){
+  let r=cl((ts-start)/285,0,1),f=1-Math.pow(1-r,3);
+  z=z0+(scale-z0)*f;
+  x=(x0*z0*(1-f)+cx*scale*f)/z;y=(y0*z0*(1-f)+cy*scale*f)/z;
+  draw();if(r<1)af=requestAnimationFrame(step);else af=0
+ }
+ af=requestAnimationFrame(step)
+}
+function zoomAt(u,v,n){
+ let [a,b]=globalXY(u,v),s=cl(n,min,topZ);changeZoom(a-(u-W/2)/s,b-(v-H/2)/s,s);afterMove()
+}
+// The spell order uses a 24.8 fixed-point length for a stationary caster.
+// Split one octant into integer map pixels, then reflect it around the caster.
+function castBoundary(radius){
+ const edge=[];
+ for(let j=0;j<=radius;j++){
+  const i=4*j<=radius?radius:Math.floor((256*(radius+1)-1-99*j)/236);
+  if(i<j)break;
+  edge.push([i,j])
+ }
+ const quarter=edge.concat(edge.slice().reverse().map(([i,j])=>[j,i]));
+ const pts=[];
+ for(let a=0;a<4;a++){
+  for(let [i,j] of quarter){
+   for(let turns=0;turns<a;turns++)[i,j]=[-j,i];
+   pts.push(i+','+j)
+  }
+ }
+ return 'M'+pts.join('L')+'Z'
+}
+const castSvg=$('castRange'),castLine=castSvg.querySelector('path');
+castLine.setAttribute('d',castBoundary(288));
+const activeCaster=()=>dots.find(([,p])=>p.t===67&&p.pair===model.caster)?.[1];
+function showReach(){
+ const p=activeCaster(),on=!!p&&!$('us').hidden;
+ castSvg.toggleAttribute('hidden',!on);
+ if(on){
+  castSvg.style.color=p.pair===1?'var(--ht)':'var(--ht2)';
+  castSvg.setAttribute('viewBox',[x-W/(2*z)-p.x,y-H/(2*z)-p.y,W/z,H/z].join(' '));
+ }
+ const pick=on?p.pair:0;
+ if($('us').dataset.caster!==String(pick))$('us').dataset.caster=pick;
+ for(const [el,c]of dots)if(c.t===67&&el.getAttribute('aria-pressed')!==String(pick===c.pair))el.setAttribute('aria-pressed',String(pick===c.pair))
+}
+function casterView(p){
+ const top=mobile?58:55,bot=mobile?56:46;
+ const scale=cl(Math.min((W-32)/580,(H-top-bot)/580,camera(site())[2]),min*1.88,1.8);
+ return [p.x,p.y+(bot-top)*.5/scale,scale]
+}
+function selectCaster(number){
+ if(!site()||!model.marks)return;
+ model.caster=model.caster===number?0:number;
+ const c=activeCaster();refreshHash();
+ if(c)changeZoom(...casterView(c),true,'cast');
+ else changeZoom(...camera(site()),true,'focus');
+}
+function fit(){
+ let w=root.clientWidth,h=root.clientHeight;if(!w||!h)return;
+ let old=z/min;W=w;H=h;mobile=matchMedia("(max-width: 656px),(max-height: 490px)").matches;
+ min=Math.min((w-(mobile?0:12))/4096,(h-(mobile?104:12))/4096);
+ min=Math.max(.025,min);
+ if(snap==='cast'&&activeCaster())changeZoom(...casterView(activeCaster()),false,'cast');
+ else if(snap==='eye'&&eye(model.eye))changeZoom(...eyeView(eye(model.eye)),false,'eye');
+ else if(snap==='focus'&&site())changeZoom(...camera(site()),false,'focus');
+ else if(snap==='home')changeZoom(2048,2048,min,false,'home');
+ else changeZoom(x,y,cl(old*min,min,topZ));
+}
+function markerDirection(p,side,u,v,r,placed){
+ // Keep labels away from the other spell, hold positions and map controls.
+ const hw=mobile?20:24,hh=mobile?10:12;
+ const candidates=[...new Set([side,'below','','right','left'])];
+ let minScore=Infinity,best=side,store;
+ for(let [j,dir] of candidates.entries()){
+  const cx=u+(dir==='right'?1:dir==='left'?-1:0)*(r+4+hw);
+  const cy=v+(dir==='below'?1:dir===''?-1:0)*(r+4+hh);
+  let s=j+(cx<hw+2||cx>W-hw-2||cy<hh+2||cy>H-hh-2?450:0);
+  if(cy>H-58&&cx<154||cy<(model.ranges&&mobile?86:56)&&cx<(model.ranges?390:234)||cy>H-(mobile?95:153)&&cx>W-(mobile?104:174))s+=140;
+  for(const [,pt] of dots){
+    if(pt===p)continue;
+    let [a,b]=pxy(pt.x,pt.y),dis=Math.hypot(Math.max(0,Math.abs(a-cx)-hw),Math.max(0,Math.abs(b-cy)-hh));
+    let reach=pt.t==='S'?cl(48*z,17.5,215):cl((pt.t===66?21.5:16)*z,8.5,56);
+    if(dis<reach+2)s+=35+(reach+2-dis)*2;
+  }
+  for(const [a,b] of placed)if(Math.abs(cx-a)<hw*2+1&&Math.abs(cy-b)<hh*2+2)s+=180;
+  if(s<minScore){minScore=s;best=dir;store=[cx,cy]}
+ }
+ placed.push(store);return best
+}
+
+function draw(){
+ const left=W/2-x*z,top=H/2-y*z;
+ paper.style.transform='translate3d('+left+'px,'+top+'px,0) scale('+z+')';
+ paper.classList.toggle('native',z>=1.01);
+ const near=z/min>2.26,small=4096*z<475;
+ // Measure map scale in CSS pixels, so zooming the browser cannot enlarge the UI over tiny bases.
+ const explicit=snap==='focus'||snap==='cast';
+ const detail=!!site()&&(explicit?z>=Math.min(.47,camera(site())[2]*.88):z>=.48&&z/min>=2.16);
+ const overview=snap==='home'||z/min<1.72;
+ $('hoverSite').hidden=true;
+ const showEyes=model.ranges||z/min>1.035;
+ $('eyes').hidden=$('obsPins').hidden=!showEyes;
+ const sight=$('sight');
+ sight.style.display=model.ranges?'':'none';
+ if(model.ranges){
+  sight.setAttribute('viewBox',[x-W/(2*z),y-H/(2*z),W/z,H/z].join(' '));
+  sight.classList.toggle('fine',z<.25)
+ }
+ pins.hidden=!model.marks||overview||model.ranges||z<.48||z/min<2.16;
+ if(!pins.hidden){
+  let boxes=[];const avoid=eyes.map(o=>pxy(...o.p));
+  for(const [el,r] of buttons){
+   const [u,v]=pxy(...r.n),same=r.k===model.key;
+   el.hidden=detail&&(snap==='focus'||same||z/min>3.25)||z/min>4||u<0||u>W||v<0||v>H;
+   if(el.hidden)continue;
+   el.classList.toggle('tiny',small);
+   const w=small?67:102,h=small?28:34;
+   let bx=cl(u,w/2+3,W-w/2-3),by=cl(v,h/2+3,H-h/2-3);
+   const clear=yy=>avoid.every(([ix,iy])=>Math.abs(ix-bx)>w*.5+(small?7:9)||Math.abs(iy-yy)>h*.5+(small?7:9))&&boxes.every(([ix,iy])=>Math.abs(ix-bx)>w||Math.abs(iy-yy)>h)&&
+    (yy>65||(bx>260&&(!mobile||bx<W-115)))&&(yy<H-65||bx>204);
+   if(!clear(by)){
+    let opts=[1,-1,2,-2,3,-3,4,-4].map(n=>by+n*(h+2));by=opts.find(o=>o>15&&o<H-15&&clear(o))??by
+   }
+   boxes.push([bx,by]);el.style.left=bx+'px';el.style.top=by+'px'
+  }
+ }
+ $('us').hidden=!detail||!model.marks||snap==='eye';
+ cast.hidden=$('us').hidden||!cast.dataset.name;
+ showReach();
+ $('us').classList.toggle('compact',z<.60||W<480&&dots.length>6);
+ $('us').classList.toggle('small-view',z<.42);
+ if(!$('us').hidden){
+  const placed=[];
+  for(let [el,p] of dots){
+   const [u,v]=pxy(p.x,p.y),s=p.t==='S'?96*z:cl((p.t===66?43:32)*z,10,140);
+   box(el,[u,v,s,s]);
+
+   const txt=p.t==='S'?null:el.firstElementChild;
+   if(txt&&u>=-s&&v>=-s&&u<W+s&&v<H+s){
+    let side='';
+
+    if(v<s/2+44)side='below';
+    if(p.t===67&&p.pair===2)side='right';
+    if(p.t===67&&model.key==='A6x')side=p.pair===1?'below':'right';
+
+
+    txt.className=markerDirection(p,side,u,v,s/2,placed)
+   }
+  }
+ }
+ {
+  for(let [el,p] of eyeButtons){
+   const [u,v]=pxy(...p.p),close=z>.395||detail&&p.k===model.key||snap==='eye'&&model.eye===p.k;
+   const sz=close?cl(38*z,16,151):cl(40*z,mobile?9:11,16);
+   el.hidden=u<0||v<0||u>W||v>H;
+   if(el.hidden)continue;
+   el.classList.toggle('near',close);el.classList.toggle('low',v<60);el.classList.toggle('caption',model.marks&&(close||z/min>1.28)&&u>29&&u<W-29&&v>3&&v<H-6);
+   el.classList.toggle('chosen',p.k===(model.eye||model.key));
+   box(el,[u,v,sz,sz])
+  }
+ }
+ $('scale').textContent=(z/min).toFixed(1)+'×';
+ $('minus').disabled=z<=min*1.005;$('plus').disabled=z>=topZ-.01;
+ mini.hidden=!!model.caster||!near||!model.marks||W<330||H<305;
+ if(!mini.hidden){
+  const a=cl((x-W/2/z)/40.96,0,100),b=cl((y-H/2/z)/40.96,0,100),c=cl((x+W/2/z)/40.96,0,100),d=cl((y+H/2/z)/40.96,0,100);
+  $('minibox').style.cssText='left:'+a+'%;top:'+b+'%;width:'+(c-a)+'%;height:'+(d-b)+'%'
+ }
+}
+
+function refreshHash(){
+ const tag='#'+(model.key||model.m)+'/'+model.r+(site()&&model.idx!==site().which?'/'+model.idx:'')+
+   (model.eye?'/obs/'+model.eye:'')+(model.caster?'/ht/'+model.caster:'')+(model.marks?'':'/clean')+(model.ranges?'/sight':'');
+ try{if(location.hash!==tag)history.replaceState(null,'',tag)}catch{}
+ document.title=(model.m==='A'?'어센션':'마리골드')+' · '+(model.key?title(model.key)+' · ':'')+(model.r==='Z'?'저그전':'테란전')+' 심시티'
+}
+function siteList(){
+ const groups={},short={b:'본진',n:'앞',x:'삼룡',c:'중앙',g:'가스'};
+ pins.replaceChildren();buttons=[];$('hoverSite').hidden=true;
+ for(const r of all){
+  let k=r.k,cat=byCat(k),name=title(k);
+  (groups[cat]||=[]).push(k);
+  const el=document.createElement('button');
+  el.type='button';el.className='pin';el.dataset.cat=cat;el.setAttribute('aria-label',name+' 확대');
+  el.innerHTML='<span class="wide">'+(cat==='g'?LOC[k]+' 가스':name)+'</span><span class="abbr">'+LOC[k]+' '+short[cat]+'</span>';
+  el.onclick=()=>go(k);buttons.push([el,r]);pins.append(el)
+ }
+ $('places').innerHTML='';$('loc').innerHTML='<option value="">전체 지도</option>';
+ for(const c of ['n','x','g','c','b']){
+  const keys=groups[c];if(!keys)continue;
+  keys.sort((a,b)=>parseInt(LOC[a])%12-parseInt(LOC[b])%12);
+  const section=document.createElement('section');section.dataset.cat=c;
+  section.innerHTML='<h3 class="cat">'+CAT[c]+'</h3><div class="chips" style="--n:'+keys.length+'">'+keys.map(k=>'<button data-go="'+k+'" aria-label="'+title(k)+'">'+LOC[k]+'</button>').join('')+'</div>';
+  $('places').append(section);
+  const group=document.createElement('optgroup');group.label=CAT[c];
+  for(let k of keys)group.append(new Option(title(k),k));
+  $('loc').append(group)
+ }
+}
+function panel(){
+ const r=site(),q=phase();
+ $('loc').value=model.key||'';
+ for(const el of $('places').querySelectorAll('button'))el.setAttribute('aria-current',String(el.dataset.go===model.key));
+ info.replaceChildren();
+ if(!r)return;
+ const n=r.stages.length;
+ const phases=r.stages.map((p,i)=>'<button data-phase="'+i+'" aria-pressed="'+(model.idx===i)+'">'+p.label+'</button>').join('');
+ const counts=[];
+ for(const [id,name]of [['P','파일런'],['C','포토']]){
+  let count=(typeof id==='string'?q.b:q.u).filter(v=>v[0]===id).length;
+  if(count)counts.push('<span>'+name+' <b>'+count+'</b></span>')
+ }
+ info.innerHTML='<h2><button data-center class="cat" data-cat="'+byCat(r.k)+'">'+title(r.k)+'</button></h2>'+
+  (n>1?'<div class="phases" style="--n:'+(n===3?3:2)+'">'+phases+'</div>' :'')+
+  '<div class="counts">'+counts.join('')+'</div>'
+}
+function units(){
+ $('us').replaceChildren();dots=[];
+ const q=phase();if(!q)return;
+ let i=0;
+ const list=q.u.map(([t,x,y])=>({t,x,y,pair:t===67?++i:0}));
+ for(const [a,pair]of [[q.aim,1],[q.second,2]])if(a)list.push({t:'S',x:a[0],y:a[1],pair});
+ list.sort((a,b)=>Boolean(b.pair)-Boolean(a.pair));
+ for(const p of list){
+  const el=document.createElement(p.t===67?'button':'div');
+  el.className='marker '+(p.t==='S'?'storm ':'')+(p.pair?'pair'+p.pair:'hold');
+  if(p.t===67){
+   el.type='button';el.classList.add('caster');
+   el.setAttribute('aria-label','하템 '+p.pair+' 스톰 사거리');
+   el.onclick=()=>selectCaster(p.pair);
+  }
+  if(p.t!=='S'){const label=document.createElement('i');label.textContent=unitName[p.t];el.append(label)}
+  if(p.t==='S'){
+   const cursor=document.createElement('span');
+   cursor.className='storm-cursor';cursor.setAttribute('aria-hidden','true');el.append(cursor);
+  }
+  $('us').append(el);dots.push([el,p])
+ }
+}
+// Draw the two nominal sight radii. The exact revealed tiles stay in the validation data.
+function drawRanges(svg){
+ $('ranges').setAttribute('aria-pressed',String(model.ranges));
+ $('keyline').hidden=!model.ranges;
+ if(!model.ranges)return;
+ for(const o of eyes){
+  if(model.eye&&model.eye!==o.k)continue;
+  const [x,y]=o.p;
+  for(const [radius,style] of [[11,'upgrade'],[9,'basic']]){
+   const ring=document.createElementNS('http://www.w3.org/2000/svg','circle');
+   for(const [attr,value] of Object.entries({cx:x,cy:y,r:radius*32,class:style,'vector-effect':'non-scaling-stroke'}))ring.setAttribute(attr,value);
+   svg.append(ring)
+  }
+ }
+}
+function observers(){
+ $('marks').setAttribute('aria-pressed',String(model.marks));
+ const svg=$('sight');svg.replaceChildren();
+
+ if(!eyeButtons.length){
+  for(let [idx,o] of eyes.entries()){
+   const el=document.createElement('button');el.type='button';el.className='observer';
+   el.setAttribute('aria-label',(records[o.k]?title(o.k):'중앙 시야 '+(eyes.filter(a=>!records[a.k]).indexOf(o)+1))+' 옵저버');
+   el.innerHTML='<span>옵저버</span>';el.onclick=()=>focusEye(o);
+   const img=document.createElement('img');img.alt='';img.draggable=false;box(img,o.cam);
+   $('eyes').append(img);setPic(img,o.path);$('obsPins').append(el);eyeButtons.push([el,o]);
+  }
+ }
+ drawRanges(svg);
+}
+function scene(){
+ $('hoverSite').hidden=true;
+ const r=site(),q=phase();
+ if(q&&!q.base){box(frame,q.patch||r.cam);setPic(frame,q.path)}
+ else setPic(frame,null);
+ if(q?.storm){box(cast,q.storm[1]);setPic(cast,q.storm[0])}else setPic(cast,null);
+ panel();units();observers();refreshHash();layoutKey=(model.key||'')+'-'+model.idx;
+ draw()
+}
+function setEntry(key,idx){
+ model.caster=0;
+ model.key=Object.hasOwn(records,key)?key:null;
+ model.idx=site()?.stages[idx]?+idx:site()?.which||0;
+ model.eye=null;
+}
+function go(k,animate=true,idx){
+ if(k===model.key&&idx==null)idx=model.idx;
+ setEntry(k,idx);scene();
+ if(site())changeZoom(...camera(site()),animate,'focus');else changeZoom(2048,2048,min,animate,'home')
+}
+function home(animate=true){model.ranges=false;go(null,animate)}
+function focusEye(o){
+ if(model.eye===o.k&&!model.ranges){model.ranges=true;observers();refreshHash();draw();return}
+ if(model.eye===o.k){
+  model.eye=null;observers();refreshHash();
+  if(site())changeZoom(...camera(site()),true,'focus');else home();return
+ }
+ if(model.key!==o.k)setEntry(o.k);
+ model.caster=0;model.eye=o.k;model.ranges=true;scene();changeZoom(...eyeView(o),true,'eye')
+}
+function toggleMarks(){
+ model.marks=!model.marks;
+ if(!model.marks&&model.caster){model.caster=0;if(snap==='cast')changeZoom(...camera(site()),true,'focus')}
+
+ panel();observers();refreshHash();draw()
+}
+function afterMove(){
+ clearTimeout(pending);
+ pending=setTimeout(()=>{
+  if(snap!=='manual')return;
+  if(model.caster&&(z<.48||z/min<2.16)){model.caster=0;refreshHash();draw()}
+  if(z<=min*1.2){if(site()||model.eye){setEntry(null);scene()}return}
+  if(model.eye&&Math.hypot(x-eye(model.eye).p[0],y-eye(model.eye).p[1])>Math.max(412,.45*Math.min(W,H)/z)){setEntry(null);scene()}
+  const pick=siteAt(x,y);
+  if(z>min*2.0&&!model.eye&&pick?.d<1.08&&pick.r.k!==model.key){setEntry(pick.r.k);scene()}
+ },115)
+}
+function loadMap(m,r,k=null,idx,opts={}){
+ clearTimeout(pending);cancelAnimationFrame(af);
+ const h=m+r,changed=h!==model.m+model.r||!all.length;
+ model.m=m;model.r=r;
+ for(const btn of document.querySelectorAll('[data-map]'))btn.setAttribute('aria-pressed',String(btn.dataset.map===m));
+ for(const btn of document.querySelectorAll('[data-race]'))btn.setAttribute('aria-pressed',String(btn.dataset.race===r));
+ if(changed){
+  all=AS[h];records=Object.fromEntries(all.map(item=>[item.k,item]));
+  eyes=AS['obs'+h];$('eyes').replaceChildren();$('obsPins').replaceChildren();eyeButtons=[];
+  siteList();
+  const id=++loading;
+  const name='world6'+h;
+  $('wait').textContent='지도를 불러오는 중…';$('wait').hidden=false;
+  const prev=$('preview');
+  world.style.visibility='hidden';prev.hidden=true;
+  if(AS.previews){
+   prev.onload=()=>{if(id===loading&&prev.naturalWidth){$('wait').hidden=true;prev.hidden=false}};
+   prev.src='map/'+AS.previews[name]
+  }
+  world.onload=()=>{if(id===loading&&world.naturalWidth===4096){$('wait').hidden=true;world.style.visibility='visible'}};
+  world.onerror=()=>{if(id===loading)$('wait').textContent='지도를 불러오지 못했습니다. 새로고침해 주세요.'};
+  setPic(world,name);setPic($('mini'),name);
+  if(world.complete&&world.naturalWidth===4096)world.onload();
+ }
+ setEntry(k,idx);
+ if(opts.eye&&eye(opts.eye))model.eye=opts.eye;
+ else if(model.marks&&[1,2].includes(opts.ht)&&phase()?.u.filter(h=>h[0]===67).length>=opts.ht)model.caster=opts.ht;
+
+ scene();
+ if(activeCaster())changeZoom(...casterView(activeCaster()),false,'cast');
+ else if(model.eye)changeZoom(...eyeView(eye(model.eye)),false,'eye');
+ else if(site())changeZoom(...camera(site()),false,'focus');else changeZoom(2048,2048,min,false,'home')
+}
+
+for(const btn of document.querySelectorAll('[data-map]'))btn.onclick=()=>{if(btn.dataset.map!==model.m)loadMap(btn.dataset.map,model.r);else home()};
+$('loc').onchange=e=>{e.target.blur();e.target.value?go(e.target.value):home()};
+$('home').onclick=()=>home();
+for(let r of document.querySelectorAll('[data-race]'))r.onclick=()=>{
+ if(model.r!==r.dataset.race)loadMap(model.m,r.dataset.race,model.key)
+};
+$('marks').onclick=toggleMarks;
+$('ranges').onclick=()=>{
+ model.ranges=!model.ranges;
+ observers();refreshHash();draw();
+};
+$('plus').onclick=()=>zoomAt(W/2,H/2,z*1.45);
+$('minus').onclick=()=>zoomAt(W/2,H/2,z/1.45);
+$('scale').onclick=()=>zoomAt(W/2,H/2,1);
+$('places').onclick=ev=>{const k=ev.target.closest('[data-go]')?.dataset.go;if(k)go(k)};
+info.onclick=ev=>{
+ const el=ev.target.closest('button');if(!el)return;
+ if('center'in el.dataset)return go(model.key);
+ if('phase'in el.dataset){
+   if(model.caster){model.caster=0;changeZoom(...camera(site()),true,'focus')}
+   model.idx=Number(el.dataset.phase);
+   if(model.eye){model.eye=null;changeZoom(...camera(site()),true,'focus')}
+   scene();info.querySelector('[data-phase="'+model.idx+'"]')?.focus({preventScroll:true});return
+ }
+
+};
+let hideStatus;
+$('share').hidden=location.protocol==='file:';
+$('share').onclick=async()=>{
+ const view=snap==='manual'&&z/min>1.01?'/v/'+[Math.round(x),Math.round(y),+(z/min).toFixed(3)].join('/'):'';
+ let url=location.href.split('/v/')[0]+view,ok=false;
+ try{await navigator.clipboard.writeText(url);ok=true}catch{
+  const t=document.createElement('textarea');t.value=url;t.style.cssText='position:fixed;width:1px;top:0;left:0;opacity:.001';
+  document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()
+ }
+ if(!ok){window.prompt('링크 복사',url);return}
+ clearTimeout(hideStatus);$('toast').textContent='링크를 복사했습니다';$('toast').hidden=false;
+ hideStatus=setTimeout(()=>{$('toast').hidden=true},1600)
+};
+function previewSite(r){
+ const el=$('hoverSite');
+ if(!r||z/min>1.45||snap==='focus'||snap==='cast'){el.hidden=true;return}
+ const [u,v]=pxy(...r.n),a=cl(270*z,26,84);
+ el.hidden=false;box(el,[u-a/2,v-a/2,a,a])
+}
+$('places').addEventListener('pointerover',e=>previewSite(records[e.target.closest('[data-go]')?.dataset.go]));
+$('places').addEventListener('pointerleave',()=>previewSite(null));
+$('places').addEventListener('focusin',e=>previewSite(records[e.target.dataset.go]));
+$('places').addEventListener('focusout',()=>previewSite(null));
+root.addEventListener('pointerleave',()=>previewSite(null));
+function hoverAt(e){
+ if(e.pointerType==='touch')return;
+ const [a,b]=globalXY(...local(e)),candidate=siteAt(a,b);
+ $('hoverSite').hidden=true;
+ root.classList.toggle('over',!!candidate&&(model.key!==candidate.r.k||z/min<2.16||z<.48)&&candidate.d<1.25)
+}
+function local(e,el=root){let a=el.getBoundingClientRect();return [e.clientX-a.left,e.clientY-a.top]}
+function miniClick(e){const [u,v]=local(e,mini),a=mini.getBoundingClientRect();changeZoom(4096*u/a.width,4096*v/a.height,z);afterMove()}
+mini.onpointerdown=e=>{e.stopPropagation();mini.setPointerCapture(e.pointerId);miniClick(e)};
+mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))miniClick(e)};
+const fingers=new Map();let pan=null;
+function fReset(changed=false){
+ let a=[...fingers.values()];if(a.length===0){pan=null;return}
+ let [u,v]=a[0],distance=0;
+ if(a.length>1){distance=Math.hypot(u-a[1][0],v-a[1][1]);u=(u+a[1][0])/2;v=(v+a[1][1])/2}
+ const [mx,my]=globalXY(u,v);
+ pan={sx:u,sy:v,dist:distance,zoom:z,mx,my,moved:changed||a.length>1};
+}
+const busyTarget=e=>e.target.closest('button,#minimap,.dock,.plusbar');
+root.addEventListener('pointerdown',e=>{
+ if(busyTarget(e)||e.button!==0)return;
+ cancelAnimationFrame(af);clearTimeout(pending);
+ root.setPointerCapture(e.pointerId);fingers.set(e.pointerId,local(e));fReset(fingers.size>1)
+});
+root.addEventListener('pointermove',e=>{
+ if(!fingers.has(e.pointerId)){
+  if(!pan&&!busyTarget(e))hoverAt(e);
+  return
+ }
+ fingers.set(e.pointerId,local(e));let a=[...fingers.values()], [u,v]=a[0],s=pan.zoom;
+ if(a.length>1){let d=Math.hypot(u-a[1][0],v-a[1][1]);s=cl(pan.zoom*d/Math.max(pan.dist,2),min,topZ);u=(u+a[1][0])/2;v=(v+a[1][1])/2}
+ if(Math.hypot(u-pan.sx,v-pan.sy)>4)pan.moved=true;
+ if(pan.moved){root.classList.add('drag');changeZoom(pan.mx-(u-W/2)/s,pan.my-(v-H/2)/s,s)}
+});
+function endPan(e){
+ if(!fingers.has(e.pointerId))return;
+ let did=pan?.moved;fingers.delete(e.pointerId);
+ if(fingers.size){fReset(true);return}
+ root.classList.remove('drag');pan=null;
+ if(did||e.type==='pointercancel'){afterMove();return}
+ let [u,v]=local(e);const [a,b]=globalXY(u,v),candidate=siteAt(a,b);
+ if(!site()||z/min<2.16||z<.48||candidate.r.k!==model.key){
+  if(candidate&&candidate.d<1.32){go(candidate.r.k);if(mobile&&window.scrollY>22)window.scrollTo({top:0,behavior:'smooth'});return}
+ }
+
+ if(e.pointerType==='touch'){
+  let stamp=performance.now();if(stamp-lastStamp<310){zoomAt(u,v,z*1.6);lastStamp=0}else lastStamp=stamp
+ }
+}
+root.addEventListener('pointerup',endPan);
+root.addEventListener('pointercancel',endPan);
+root.addEventListener('lostpointercapture',endPan);
+root.addEventListener('pointerleave',()=>{root.classList.remove('over')});
+root.addEventListener('dblclick',e=>{if(busyTarget(e))return;e.preventDefault();zoomAt(...local(e),z*(e.shiftKey?.65:1.65))});
+root.addEventListener('wheel',e=>{
+ e.preventDefault();const val=e.deltaY*(e.deltaMode===1?20:e.deltaMode===2?250:1);
+ zoomAt(...local(e),z*Math.exp(cl(-val*(e.ctrlKey?.008:.0028),-.62,.62)))
+},{passive:false});
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('select,input,textarea')||e.ctrlKey||e.altKey||e.metaKey)return;
+ const k=e.key.toLowerCase();
+ if(k==='escape'||k==='home')home();
+ else if(k==='+'||k==='=')$('plus').click();
+ else if(k==='-'||k==='_')$('minus').click();
+ else if(k==='1')$('scale').click();
+ else if(k==='h')toggleMarks();
+ else if(k==='o')$('ranges').click();
+ else if(k.startsWith('arrow')){
+   let i=k==='arrowleft'?-1:k==='arrowright'?1:0,j=k==='arrowup'?-1:k==='arrowdown'?1:0;
+   changeZoom(x+i*82/z,y+j*82/z,z);afterMove()
+ }else return;
+ e.preventDefault()
+});
+function fromHash(){
+ const parts=location.hash.slice(1).split('/'),[key,r,idx]=parts,m=key[0]==='M'?'M':'A';
+ model.marks=!parts.includes('clean');model.ranges=parts.includes('sight');
+ const opts={ht:parts.includes('ht')?Number(parts[parts.indexOf('ht')+1]):0,eye:parts.includes('obs')?parts[parts.indexOf('obs')+1]:null};
+ loadMap(m,r==='T'?'T':'Z',key.length>1?key:null,/^\d+$/.test(idx)?+idx:null,opts);
+ const vi=parts.indexOf('v');
+ if(vi!==-1){
+  const v=parts.slice(vi+1,vi+4).map(Number);
+  if(v.length===3&&v.every(Number.isFinite)&&v[2]>1)changeZoom(v[0],v[1],v[2]*min);
+ }
+}
+fit();fromHash();new ResizeObserver(fit).observe(root);
+window.addEventListener('hashchange',fromHash);
+</script></body></html>
